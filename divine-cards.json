@@ -1,0 +1,1889 @@
+[
+  {
+    "id": "t-00",
+    "kind": "tarot",
+    "name": [
+      "De Dwaas",
+      "The Fool"
+    ],
+    "meaning": [
+      "Een nieuw begin vraagt om nieuwsgierigheid en een stap in vertrouwen.",
+      "A fresh beginning invites curiosity and a leap of trust."
+    ],
+    "affirmation": [
+      "Ik mag mijn eigen pad volgen.",
+      "I can follow my own path."
+    ],
+    "symbol": "🪽"
+  },
+  {
+    "id": "t-01",
+    "kind": "tarot",
+    "name": [
+      "De Magiër",
+      "The Magician"
+    ],
+    "meaning": [
+      "Je hebt talent en middelen om een idee vorm te geven.",
+      "You have talents and resources to bring an idea to life."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "✨"
+  },
+  {
+    "id": "t-02",
+    "kind": "tarot",
+    "name": [
+      "De Hogepriesteres",
+      "The High Priestess"
+    ],
+    "meaning": [
+      "Luister naar je intuïtie en geef stilte ruimte.",
+      "Listen to your intuition and make room for stillness."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🌙"
+  },
+  {
+    "id": "t-03",
+    "kind": "tarot",
+    "name": [
+      "De Keizerin",
+      "The Empress"
+    ],
+    "meaning": [
+      "Verzorg wat groeit en gun jezelf overvloed.",
+      "Nurture what grows and allow yourself abundance."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🌸"
+  },
+  {
+    "id": "t-04",
+    "kind": "tarot",
+    "name": [
+      "De Keizer",
+      "The Emperor"
+    ],
+    "meaning": [
+      "Structuur en gezonde grenzen maken ruimte voor veiligheid.",
+      "Structure and healthy boundaries create safety."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "👑"
+  },
+  {
+    "id": "t-05",
+    "kind": "tarot",
+    "name": [
+      "De Hogepriester",
+      "The Hierophant"
+    ],
+    "meaning": [
+      "Leren van tradities kan je eigen pad verdiepen.",
+      "Learning from traditions can deepen your own path."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "📜"
+  },
+  {
+    "id": "t-06",
+    "kind": "tarot",
+    "name": [
+      "De Geliefden",
+      "The Lovers"
+    ],
+    "meaning": [
+      "Verbind je keuzes met je waarden en je hart.",
+      "Align your choices with your values and your heart."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "💞"
+  },
+  {
+    "id": "t-07",
+    "kind": "tarot",
+    "name": [
+      "De Zegewagen",
+      "The Chariot"
+    ],
+    "meaning": [
+      "Richting en doorzettingsvermogen helpen je verder.",
+      "Direction and perseverance carry you forward."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🏹"
+  },
+  {
+    "id": "t-08",
+    "kind": "tarot",
+    "name": [
+      "Kracht",
+      "Strength"
+    ],
+    "meaning": [
+      "Zachte moed is vaak sterker dan harde controle.",
+      "Gentle courage is often stronger than force."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🦁"
+  },
+  {
+    "id": "t-09",
+    "kind": "tarot",
+    "name": [
+      "De Kluizenaar",
+      "The Hermit"
+    ],
+    "meaning": [
+      "Tijd alleen kan helderheid en wijsheid geven.",
+      "Time alone can bring clarity and wisdom."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🕯️"
+  },
+  {
+    "id": "t-10",
+    "kind": "tarot",
+    "name": [
+      "Het Rad van Fortuin",
+      "Wheel of Fortune"
+    ],
+    "meaning": [
+      "Verandering is een deel van het leven; beweeg mee.",
+      "Change is part of life; allow yourself to adapt."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🎡"
+  },
+  {
+    "id": "t-11",
+    "kind": "tarot",
+    "name": [
+      "Gerechtigheid",
+      "Justice"
+    ],
+    "meaning": [
+      "Weeg eerlijkheid, evenwicht en gevolgen zorgvuldig af.",
+      "Consider fairness, balance and consequences carefully."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "⚖️"
+  },
+  {
+    "id": "t-12",
+    "kind": "tarot",
+    "name": [
+      "De Gehangene",
+      "The Hanged Man"
+    ],
+    "meaning": [
+      "Een ander perspectief kan je bevrijden van haast.",
+      "A new perspective can free you from urgency."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🔮"
+  },
+  {
+    "id": "t-13",
+    "kind": "tarot",
+    "name": [
+      "De Dood",
+      "Death"
+    ],
+    "meaning": [
+      "Laat iets ouds los om ruimte te maken voor iets nieuws.",
+      "Release an old chapter to make space for the new."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🦋"
+  },
+  {
+    "id": "t-14",
+    "kind": "tarot",
+    "name": [
+      "Gematigdheid",
+      "Temperance"
+    ],
+    "meaning": [
+      "Zoek het midden en gun jezelf een rustig tempo.",
+      "Find your balance and allow a gentler pace."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "☯️"
+  },
+  {
+    "id": "t-15",
+    "kind": "tarot",
+    "name": [
+      "De Duivel",
+      "The Devil"
+    ],
+    "meaning": [
+      "Onderzoek patronen die je vrijheid beperken.",
+      "Notice patterns that may limit your freedom."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "⛓️"
+  },
+  {
+    "id": "t-16",
+    "kind": "tarot",
+    "name": [
+      "De Toren",
+      "The Tower"
+    ],
+    "meaning": [
+      "Wat instort kan ruimte geven aan een eerlijker fundament.",
+      "What falls away can reveal a more honest foundation."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "⚡"
+  },
+  {
+    "id": "t-17",
+    "kind": "tarot",
+    "name": [
+      "De Ster",
+      "The Star"
+    ],
+    "meaning": [
+      "Hoop groeit wanneer je jezelf de tijd geeft te herstellen.",
+      "Hope grows when you give yourself time to heal."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "⭐"
+  },
+  {
+    "id": "t-18",
+    "kind": "tarot",
+    "name": [
+      "De Maan",
+      "The Moon"
+    ],
+    "meaning": [
+      "Niet alles is duidelijk; wees zacht voor onzekerheid.",
+      "Not everything is clear; be gentle with uncertainty."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🌘"
+  },
+  {
+    "id": "t-19",
+    "kind": "tarot",
+    "name": [
+      "De Zon",
+      "The Sun"
+    ],
+    "meaning": [
+      "Warmte, plezier en openheid verdienen een plek.",
+      "Warmth, joy and openness deserve a place."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "☀️"
+  },
+  {
+    "id": "t-20",
+    "kind": "tarot",
+    "name": [
+      "Het Oordeel",
+      "Judgement"
+    ],
+    "meaning": [
+      "Kijk terug, leer en kies bewust hoe je verdergaat.",
+      "Reflect, learn and choose how to move forward."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🕊️"
+  },
+  {
+    "id": "t-21",
+    "kind": "tarot",
+    "name": [
+      "De Wereld",
+      "The World"
+    ],
+    "meaning": [
+      "Erken je groei en vier wat je hebt afgerond.",
+      "Honor your growth and celebrate what you have completed."
+    ],
+    "affirmation": [
+      "Ik mag met aandacht blijven groeien.",
+      "I can keep growing with care."
+    ],
+    "symbol": "🌎"
+  },
+  {
+    "id": "t-wands-1",
+    "kind": "tarot",
+    "name": [
+      "Aas van Staven",
+      "Ace of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over een nieuw begin, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on a new beginning, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-2",
+    "kind": "tarot",
+    "name": [
+      "Twee van Staven",
+      "Two of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over keuzes en balans, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on choices and balance, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-3",
+    "kind": "tarot",
+    "name": [
+      "Drie van Staven",
+      "Three of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over samenwerking en uitbreiding, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on collaboration and expansion, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-4",
+    "kind": "tarot",
+    "name": [
+      "Vier van Staven",
+      "Four of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over stabiliteit en rust, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on stability and rest, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-5",
+    "kind": "tarot",
+    "name": [
+      "Vijf van Staven",
+      "Five of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over uitdagingen en verandering, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on challenges and change, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-6",
+    "kind": "tarot",
+    "name": [
+      "Zes van Staven",
+      "Six of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over herstel en harmonie, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on recovery and harmony, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-7",
+    "kind": "tarot",
+    "name": [
+      "Zeven van Staven",
+      "Seven of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over volhouden en reflectie, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on perseverance and reflection, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-8",
+    "kind": "tarot",
+    "name": [
+      "Acht van Staven",
+      "Eight of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en oefenen, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on movement and practice, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-9",
+    "kind": "tarot",
+    "name": [
+      "Negen van Staven",
+      "Nine of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over inzichten en veerkracht, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on insight and resilience, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-10",
+    "kind": "tarot",
+    "name": [
+      "Tien van Staven",
+      "Ten of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over afronding en verantwoordelijkheid, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on completion and responsibility, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-11",
+    "kind": "tarot",
+    "name": [
+      "Page van Staven",
+      "Page of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over nieuwsgierigheid en leren, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on curiosity and learning, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-12",
+    "kind": "tarot",
+    "name": [
+      "Ridder van Staven",
+      "Knight of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en toewijding, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on action and dedication, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-13",
+    "kind": "tarot",
+    "name": [
+      "Koningin van Staven",
+      "Queen of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over wijsheid en zorg, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on wisdom and care, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-wands-14",
+    "kind": "tarot",
+    "name": [
+      "Koning van Staven",
+      "King of Wands"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over leiderschap en overzicht, met aandacht voor actie, inspiratie en groei.",
+      "This card invites reflection on leadership and perspective, with attention to action, inspiration and growth."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🔥"
+  },
+  {
+    "id": "t-cups-1",
+    "kind": "tarot",
+    "name": [
+      "Aas van Bekers",
+      "Ace of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over een nieuw begin, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on a new beginning, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-2",
+    "kind": "tarot",
+    "name": [
+      "Twee van Bekers",
+      "Two of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over keuzes en balans, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on choices and balance, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-3",
+    "kind": "tarot",
+    "name": [
+      "Drie van Bekers",
+      "Three of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over samenwerking en uitbreiding, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on collaboration and expansion, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-4",
+    "kind": "tarot",
+    "name": [
+      "Vier van Bekers",
+      "Four of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over stabiliteit en rust, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on stability and rest, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-5",
+    "kind": "tarot",
+    "name": [
+      "Vijf van Bekers",
+      "Five of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over uitdagingen en verandering, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on challenges and change, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-6",
+    "kind": "tarot",
+    "name": [
+      "Zes van Bekers",
+      "Six of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over herstel en harmonie, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on recovery and harmony, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-7",
+    "kind": "tarot",
+    "name": [
+      "Zeven van Bekers",
+      "Seven of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over volhouden en reflectie, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on perseverance and reflection, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-8",
+    "kind": "tarot",
+    "name": [
+      "Acht van Bekers",
+      "Eight of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en oefenen, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on movement and practice, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-9",
+    "kind": "tarot",
+    "name": [
+      "Negen van Bekers",
+      "Nine of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over inzichten en veerkracht, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on insight and resilience, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-10",
+    "kind": "tarot",
+    "name": [
+      "Tien van Bekers",
+      "Ten of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over afronding en verantwoordelijkheid, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on completion and responsibility, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-11",
+    "kind": "tarot",
+    "name": [
+      "Page van Bekers",
+      "Page of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over nieuwsgierigheid en leren, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on curiosity and learning, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-12",
+    "kind": "tarot",
+    "name": [
+      "Ridder van Bekers",
+      "Knight of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en toewijding, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on action and dedication, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-13",
+    "kind": "tarot",
+    "name": [
+      "Koningin van Bekers",
+      "Queen of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over wijsheid en zorg, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on wisdom and care, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-cups-14",
+    "kind": "tarot",
+    "name": [
+      "Koning van Bekers",
+      "King of Cups"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over leiderschap en overzicht, met aandacht voor gevoelens, verbinding en liefde.",
+      "This card invites reflection on leadership and perspective, with attention to emotions, connection and love."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "t-swords-1",
+    "kind": "tarot",
+    "name": [
+      "Aas van Zwaarden",
+      "Ace of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over een nieuw begin, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on a new beginning, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-2",
+    "kind": "tarot",
+    "name": [
+      "Twee van Zwaarden",
+      "Two of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over keuzes en balans, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on choices and balance, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-3",
+    "kind": "tarot",
+    "name": [
+      "Drie van Zwaarden",
+      "Three of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over samenwerking en uitbreiding, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on collaboration and expansion, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-4",
+    "kind": "tarot",
+    "name": [
+      "Vier van Zwaarden",
+      "Four of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over stabiliteit en rust, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on stability and rest, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-5",
+    "kind": "tarot",
+    "name": [
+      "Vijf van Zwaarden",
+      "Five of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over uitdagingen en verandering, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on challenges and change, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-6",
+    "kind": "tarot",
+    "name": [
+      "Zes van Zwaarden",
+      "Six of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over herstel en harmonie, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on recovery and harmony, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-7",
+    "kind": "tarot",
+    "name": [
+      "Zeven van Zwaarden",
+      "Seven of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over volhouden en reflectie, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on perseverance and reflection, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-8",
+    "kind": "tarot",
+    "name": [
+      "Acht van Zwaarden",
+      "Eight of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en oefenen, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on movement and practice, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-9",
+    "kind": "tarot",
+    "name": [
+      "Negen van Zwaarden",
+      "Nine of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over inzichten en veerkracht, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on insight and resilience, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-10",
+    "kind": "tarot",
+    "name": [
+      "Tien van Zwaarden",
+      "Ten of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over afronding en verantwoordelijkheid, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on completion and responsibility, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-11",
+    "kind": "tarot",
+    "name": [
+      "Page van Zwaarden",
+      "Page of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over nieuwsgierigheid en leren, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on curiosity and learning, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-12",
+    "kind": "tarot",
+    "name": [
+      "Ridder van Zwaarden",
+      "Knight of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en toewijding, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on action and dedication, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-13",
+    "kind": "tarot",
+    "name": [
+      "Koningin van Zwaarden",
+      "Queen of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over wijsheid en zorg, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on wisdom and care, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-swords-14",
+    "kind": "tarot",
+    "name": [
+      "Koning van Zwaarden",
+      "King of Swords"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over leiderschap en overzicht, met aandacht voor gedachten, inzicht en beslissingen.",
+      "This card invites reflection on leadership and perspective, with attention to thoughts, clarity and decisions."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌬️"
+  },
+  {
+    "id": "t-pentacles-1",
+    "kind": "tarot",
+    "name": [
+      "Aas van Pentakels",
+      "Ace of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over een nieuw begin, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on a new beginning, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-2",
+    "kind": "tarot",
+    "name": [
+      "Twee van Pentakels",
+      "Two of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over keuzes en balans, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on choices and balance, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-3",
+    "kind": "tarot",
+    "name": [
+      "Drie van Pentakels",
+      "Three of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over samenwerking en uitbreiding, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on collaboration and expansion, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-4",
+    "kind": "tarot",
+    "name": [
+      "Vier van Pentakels",
+      "Four of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over stabiliteit en rust, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on stability and rest, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-5",
+    "kind": "tarot",
+    "name": [
+      "Vijf van Pentakels",
+      "Five of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over uitdagingen en verandering, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on challenges and change, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-6",
+    "kind": "tarot",
+    "name": [
+      "Zes van Pentakels",
+      "Six of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over herstel en harmonie, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on recovery and harmony, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-7",
+    "kind": "tarot",
+    "name": [
+      "Zeven van Pentakels",
+      "Seven of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over volhouden en reflectie, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on perseverance and reflection, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-8",
+    "kind": "tarot",
+    "name": [
+      "Acht van Pentakels",
+      "Eight of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en oefenen, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on movement and practice, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-9",
+    "kind": "tarot",
+    "name": [
+      "Negen van Pentakels",
+      "Nine of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over inzichten en veerkracht, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on insight and resilience, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-10",
+    "kind": "tarot",
+    "name": [
+      "Tien van Pentakels",
+      "Ten of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over afronding en verantwoordelijkheid, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on completion and responsibility, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-11",
+    "kind": "tarot",
+    "name": [
+      "Page van Pentakels",
+      "Page of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over nieuwsgierigheid en leren, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on curiosity and learning, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-12",
+    "kind": "tarot",
+    "name": [
+      "Ridder van Pentakels",
+      "Knight of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over beweging en toewijding, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on action and dedication, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-13",
+    "kind": "tarot",
+    "name": [
+      "Koningin van Pentakels",
+      "Queen of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over wijsheid en zorg, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on wisdom and care, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "t-pentacles-14",
+    "kind": "tarot",
+    "name": [
+      "Koning van Pentakels",
+      "King of Pentacles"
+    ],
+    "meaning": [
+      "Deze kaart nodigt je uit om na te denken over leiderschap en overzicht, met aandacht voor gezondheid, werk en het dagelijks leven.",
+      "This card invites reflection on leadership and perspective, with attention to health, work and daily life."
+    ],
+    "affirmation": [
+      "Ik mag leren en mijn eigen weg kiezen.",
+      "I can learn and choose my own way."
+    ],
+    "symbol": "🌿"
+  },
+  {
+    "id": "o-01",
+    "kind": "oracle",
+    "name": [
+      "Vandaag",
+      "Today"
+    ],
+    "meaning": [
+      "Je hoeft niet alles vandaag op te lossen.",
+      "You do not have to solve everything today."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌅"
+  },
+  {
+    "id": "o-02",
+    "kind": "oracle",
+    "name": [
+      "Heilige Rust",
+      "Sacred Rest"
+    ],
+    "meaning": [
+      "Rust is ook vooruitgang.",
+      "Rest is progress too."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om rust te nemen.",
+      "I give myself permission to rest."
+    ],
+    "symbol": "🪷"
+  },
+  {
+    "id": "o-03",
+    "kind": "oracle",
+    "name": [
+      "Nieuwe Keuze",
+      "New Choice"
+    ],
+    "meaning": [
+      "Je mag van gedachten veranderen.",
+      "You may change your mind."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🧭"
+  },
+  {
+    "id": "o-04",
+    "kind": "oracle",
+    "name": [
+      "Grenzen van Liefde",
+      "Loving Boundaries"
+    ],
+    "meaning": [
+      "Een grens kan een vorm van liefde zijn.",
+      "A boundary can be an act of love."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🛡️"
+  },
+  {
+    "id": "o-05",
+    "kind": "oracle",
+    "name": [
+      "Groei",
+      "Growth"
+    ],
+    "meaning": [
+      "Geef jezelf de tijd om te groeien.",
+      "Give yourself time to grow."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌱"
+  },
+  {
+    "id": "o-06",
+    "kind": "oracle",
+    "name": [
+      "Eigenwaarde",
+      "Self-Worth"
+    ],
+    "meaning": [
+      "Je waarde hangt niet af van applaus.",
+      "Your worth does not depend on applause."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "💎"
+  },
+  {
+    "id": "o-07",
+    "kind": "oracle",
+    "name": [
+      "Vrede",
+      "Peace"
+    ],
+    "meaning": [
+      "Kies wat je vrede brengt.",
+      "Choose what brings you peace."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🕊️"
+  },
+  {
+    "id": "o-08",
+    "kind": "oracle",
+    "name": [
+      "De Eerste Stap",
+      "The First Step"
+    ],
+    "meaning": [
+      "Een kleine stap telt ook.",
+      "A small step counts too."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "👣"
+  },
+  {
+    "id": "o-09",
+    "kind": "oracle",
+    "name": [
+      "Imperfect Begin",
+      "Imperfect Beginning"
+    ],
+    "meaning": [
+      "Je hoeft niet perfect te zijn om te beginnen.",
+      "You do not have to be perfect to begin."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "✨"
+  },
+  {
+    "id": "o-10",
+    "kind": "oracle",
+    "name": [
+      "Zachte Stem",
+      "Gentle Voice"
+    ],
+    "meaning": [
+      "Luister naar jezelf met vriendelijkheid.",
+      "Listen to yourself with kindness."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "💗"
+  },
+  {
+    "id": "o-11",
+    "kind": "oracle",
+    "name": [
+      "Hulp Ontvangen",
+      "Receiving Help"
+    ],
+    "meaning": [
+      "Je mag hulp vragen.",
+      "You may ask for help."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🤝"
+  },
+  {
+    "id": "o-12",
+    "kind": "oracle",
+    "name": [
+      "Open Deuren",
+      "Open Doors"
+    ],
+    "meaning": [
+      "Laat ruimte voor nieuwe mogelijkheden.",
+      "Leave room for new possibilities."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🚪"
+  },
+  {
+    "id": "o-13",
+    "kind": "oracle",
+    "name": [
+      "Geduld",
+      "Patience"
+    ],
+    "meaning": [
+      "Niet ieder antwoord hoeft vandaag te komen.",
+      "Not every answer needs to come today."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "⏳"
+  },
+  {
+    "id": "o-14",
+    "kind": "oracle",
+    "name": [
+      "Liefde met Ruimte",
+      "Love With Space"
+    ],
+    "meaning": [
+      "Je kunt liefhebben en toch afstand nemen.",
+      "You can love and still take distance."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "💞"
+  },
+  {
+    "id": "o-15",
+    "kind": "oracle",
+    "name": [
+      "Vier Je Groei",
+      "Celebrate Growth"
+    ],
+    "meaning": [
+      "Vier wat je al hebt geleerd.",
+      "Celebrate what you have learned."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🎉"
+  },
+  {
+    "id": "o-16",
+    "kind": "oracle",
+    "name": [
+      "Gevoelens",
+      "Feelings"
+    ],
+    "meaning": [
+      "Je gevoelens verdienen aandacht.",
+      "Your feelings deserve attention."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "💧"
+  },
+  {
+    "id": "o-17",
+    "kind": "oracle",
+    "name": [
+      "Klein Begin",
+      "Small Beginning"
+    ],
+    "meaning": [
+      "Een nieuw begin mag klein zijn.",
+      "A new beginning may be small."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌼"
+  },
+  {
+    "id": "o-18",
+    "kind": "oracle",
+    "name": [
+      "Jouw Tempo",
+      "Your Pace"
+    ],
+    "meaning": [
+      "Wees geduldig met je eigen proces.",
+      "Be patient with your own process."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌊"
+  },
+  {
+    "id": "o-19",
+    "kind": "oracle",
+    "name": [
+      "Uniek Pad",
+      "Unique Path"
+    ],
+    "meaning": [
+      "Je hoeft jezelf niet te vergelijken.",
+      "You do not need to compare yourself."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🛤️"
+  },
+  {
+    "id": "o-20",
+    "kind": "oracle",
+    "name": [
+      "Creatieve Vonk",
+      "Creative Spark"
+    ],
+    "meaning": [
+      "Laat creativiteit je nieuwsgierigheid voeden.",
+      "Let creativity nourish your curiosity."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🎨"
+  },
+  {
+    "id": "o-21",
+    "kind": "oracle",
+    "name": [
+      "Het Recht op Nee",
+      "The Right to Say No"
+    ],
+    "meaning": [
+      "Je mag nee zeggen.",
+      "You may say no."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🛑"
+  },
+  {
+    "id": "o-22",
+    "kind": "oracle",
+    "name": [
+      "Leren van Fouten",
+      "Learning From Mistakes"
+    ],
+    "meaning": [
+      "Een fout is een kans om te leren.",
+      "A mistake is a chance to learn."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "📖"
+  },
+  {
+    "id": "o-23",
+    "kind": "oracle",
+    "name": [
+      "Speelsheid",
+      "Playfulness"
+    ],
+    "meaning": [
+      "Maak ruimte voor plezier.",
+      "Make room for joy."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌈"
+  },
+  {
+    "id": "o-24",
+    "kind": "oracle",
+    "name": [
+      "Respect",
+      "Respect"
+    ],
+    "meaning": [
+      "Liefde vraagt ook respect.",
+      "Love also calls for respect."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🤍"
+  },
+  {
+    "id": "o-25",
+    "kind": "oracle",
+    "name": [
+      "Zacht en Sterk",
+      "Soft and Strong"
+    ],
+    "meaning": [
+      "Je hoeft niet altijd sterk te zijn.",
+      "You do not always have to be strong."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🪽"
+  },
+  {
+    "id": "o-26",
+    "kind": "oracle",
+    "name": [
+      "Stilte",
+      "Stillness"
+    ],
+    "meaning": [
+      "Neem een moment voor stilte.",
+      "Take a moment for quiet."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌙"
+  },
+  {
+    "id": "o-27",
+    "kind": "oracle",
+    "name": [
+      "De Vraag",
+      "The Question"
+    ],
+    "meaning": [
+      "Verandering begint soms met een vraag.",
+      "Change sometimes begins with a question."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "❔"
+  },
+  {
+    "id": "o-28",
+    "kind": "oracle",
+    "name": [
+      "Trots",
+      "Pride"
+    ],
+    "meaning": [
+      "Je mag trots zijn op je inspanning.",
+      "You may be proud of your effort."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🏵️"
+  },
+  {
+    "id": "o-29",
+    "kind": "oracle",
+    "name": [
+      "Vrije Keuzes",
+      "Free Choices"
+    ],
+    "meaning": [
+      "Laat anderen hun eigen keuzes maken.",
+      "Let others make their own choices."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🦋"
+  },
+  {
+    "id": "o-30",
+    "kind": "oracle",
+    "name": [
+      "Vertrouwen",
+      "Trust"
+    ],
+    "meaning": [
+      "Vertrouwen groeit door daden.",
+      "Trust grows through actions."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌳"
+  },
+  {
+    "id": "o-31",
+    "kind": "oracle",
+    "name": [
+      "Voorbij het Verleden",
+      "Beyond the Past"
+    ],
+    "meaning": [
+      "Je verleden bepaalt niet al je mogelijkheden.",
+      "Your past does not define all your possibilities."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🌄"
+  },
+  {
+    "id": "o-32",
+    "kind": "oracle",
+    "name": [
+      "Eerlijkheid",
+      "Honesty"
+    ],
+    "meaning": [
+      "Kies eerlijkheid boven schijn.",
+      "Choose honesty over appearances."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🔆"
+  },
+  {
+    "id": "o-33",
+    "kind": "oracle",
+    "name": [
+      "Vrij om Jezelf te Zijn",
+      "Free to Be Yourself"
+    ],
+    "meaning": [
+      "Je hoeft niet iedereen tevreden te stellen.",
+      "You do not have to please everyone."
+    ],
+    "affirmation": [
+      "Ik geef mezelf toestemming om mijn eigen weg te volgen.",
+      "I give myself permission to follow my own path."
+    ],
+    "symbol": "🪶"
+  }
+]
