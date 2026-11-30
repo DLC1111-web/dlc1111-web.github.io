@@ -106,3 +106,13 @@ function hopeSend(e){e.preventDefault();hopeAdd(document.getElementById('hopeInp
 
 render();
 </script><script>if("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(console.warn);</script></html>
+<script>
+const originalRender = render;
+render = function () {
+  originalRender();
+  if (page === 'oracle') {
+    document.getElementById('view').innerHTML = '<iframe title="Divine Card Pull" src="./preview.html" style="width:100%;height:85vh;border:0;border-radius:16px;"></iframe>';
+  }
+};
+render();
+</script>
