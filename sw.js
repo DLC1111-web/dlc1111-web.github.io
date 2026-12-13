@@ -1,4 +1,4 @@
-const CACHE = 'dlc1111-v10.1';
+const CACHE = 'dlc1111-v10.2';
 const FILES = [
   './',
   './index.html',
