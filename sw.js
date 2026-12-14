@@ -1,16 +1,30 @@
-const CACHE = 'dlc1111-v10.5';
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const INDEX = new URL('./index.html', self.registration.scope).href;
+const CACHE = 'dlc1111-v10.6';
 const ROOT = self.registration.scope;
+const INDEX = new URL('index.html', ROOT).href;
+const FILES = [
+  'index.html',
+  'manifest.json',
+  'icon-192.png',
+  'icon-512.png'
+];
 
-async function timedFetch(request) {
+async function timedFetch(request, ms = 3000) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
+  const timer = setTimeout(() => controller.abort(), ms);
+
   try {
-    return await fetch(request, {
-      cache: 'reload',
+    const response = await fetch(request, {
+      cache: 'no-store',
       signal: controller.signal
     });
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    const copy = response.clone();
+    await copy.arrayBuffer();
+    return response;
   } finally {
     clearTimeout(timer);
   }
@@ -19,18 +33,24 @@ async function timedFetch(request) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await Promise.all(FILES.slice(1).map(async file => {
+
+    await Promise.all(FILES.map(async file => {
       const url = new URL(file, ROOT).href;
+
       try {
-        const response = await timedFetch(url);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const response = await timedFetch(url, 15000);
         await cache.put(url, response);
       } catch (error) {
         const old = await caches.match(url);
-        if (old) await cache.put(url, old);
-        else if (url === INDEX) throw error;
+
+        if (old) {
+          await cache.put(url, old);
+        } else if (url === INDEX) {
+          throw error;
+        }
       }
     }));
+
     await self.skipWaiting();
   })());
 });
@@ -38,9 +58,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+
     await Promise.all(keys.filter(key =>
       key.startsWith('dlc1111-') && key !== CACHE
     ).map(key => caches.delete(key)));
+
     await self.clients.claim();
   })());
 });
@@ -59,33 +81,39 @@ self.addEventListener('fetch', event => {
 
   const key = home ? INDEX : request.url;
 
-  if (!home && !FILES.slice(1).some(file =>
+  if (!home && !FILES.some(file =>
     new URL(file, ROOT).href === key)) return;
 
-  const cached = caches.open(CACHE)
-    .then(cache => cache.match(key))
-    .catch(() => undefined);
+  const cachePromise = caches.open(CACHE);
 
-  const fresh = timedFetch(request).then(response => {
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    return response;
-  });
+  const fresh = timedFetch(request, 15000);
 
-  const update = fresh.then(response =>
-    caches.open(CACHE).then(cache =>
-      cache.put(key, response.clone())
-    )
-  ).catch(() => {});
-
-  event.waitUntil(update);
+  event.waitUntil(fresh.then(async response => {
+    const cache = await cachePromise;
+    await cache.put(key, response.clone());
+  }).catch(() => {}));
 
   event.respondWith((async () => {
-    const hit = await cached;
-    if (hit) return hit;
+    const cache = await cachePromise;
+    const cached = await cache.match(key);
+
+    if (!cached) {
+      try {
+        return await fresh;
+      } catch {
+        return Response.error();
+      }
+    }
+
     try {
-      return await fresh;
+      return await Promise.race([
+        fresh,
+        new Promise(resolve =>
+          setTimeout(() => resolve(cached), 3000)
+        )
+      ]);
     } catch {
-      return Response.error();
+      return cached;
     }
   })());
 });
