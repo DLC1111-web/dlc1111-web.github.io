@@ -1,119 +1,94 @@
-const CACHE = 'dlc1111-v10.6';
+const CACHE = 'dlc1111-v10.7';
+const INDEX = new URL('index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
-const INDEX = new URL('index.html', ROOT).href;
-const FILES = [
-  'index.html',
-  'manifest.json',
-  'icon-192.png',
-  'icon-512.png'
-];
+let pending;
 
-async function timedFetch(request, ms = 3000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
+async function refresh() {
+  if (pending) return pending;
 
-  try {
-    const response = await fetch(request, {
-      cache: 'no-store',
-      signal: controller.signal
-    });
+  pending = (async () => {
+    const cache = await caches.open(CACHE);
+    const old = await cache.match(INDEX);
+    const headers = new Headers();
 
-    if (!response.ok) {
-      throw new Error('HTTP ' + response.status);
+    if (old?.headers.get('ETag')) {
+      headers.set('If-None-Match', old.headers.get('ETag'));
+    } else if (old?.headers.get('Last-Modified')) {
+      headers.set('If-Modified-Since', old.headers.get('Last-Modified'));
     }
 
-    const copy = response.clone();
-    await copy.arrayBuffer();
-    return response;
-  } finally {
-    clearTimeout(timer);
-  }
+    const r = await fetch(INDEX, {
+      cache: 'no-store',
+      headers
+    });
+
+    if (r.status === 304) return false;
+
+    if (!r.ok || !r.headers.get('content-type')?.includes('text/html')) {
+      throw Error('Update unavailable');
+    }
+
+    const body = await r.clone().text();
+
+    if (old && body === await old.text()) return false;
+
+    await cache.put(INDEX, r);
+    return true;
+  })().finally(() => {
+    pending = null;
+  });
+
+  return pending;
 }
 
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
+self.addEventListener('install', e => {
+  e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
+    const old = await caches.match(INDEX) ||
+                await caches.match(ROOT);
 
-    await Promise.all(FILES.map(async file => {
-      const url = new URL(file, ROOT).href;
-
-      try {
-        const response = await timedFetch(url, 15000);
-        await cache.put(url, response);
-      } catch (error) {
-        const old = await caches.match(url);
-
-        if (old) {
-          await cache.put(url, old);
-        } else if (url === INDEX) {
-          throw error;
-        }
-      }
-    }));
+    if (old) await cache.put(INDEX, old);
+    else await refresh();
 
     await self.skipWaiting();
   })());
 });
 
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-
-    await Promise.all(keys.filter(key =>
-      key.startsWith('dlc1111-') && key !== CACHE
-    ).map(key => caches.delete(key)));
-
-    await self.clients.claim();
-  })());
+self.addEventListener('activate', e => {
+  e.waitUntil(self.clients.claim());
 });
 
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  const url = new URL(request.url);
+self.addEventListener('message', e => {
+  if (e.data?.type === 'DLC_CHECK') {
+    e.waitUntil(refresh().then(() =>
+      e.source?.postMessage({
+        type: 'DLC_VERSION',
+        version: '10.7'
+      })
+    ).catch(() => {}));
+  }
+});
 
-  if (request.method !== 'GET' ||
-      url.origin !== self.location.origin ||
-      request.headers.has('range')) return;
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
 
-  const home = request.mode === 'navigate' &&
-    (url.pathname === new URL(ROOT).pathname ||
-     url.pathname === new URL(INDEX).pathname);
+  if (e.request.method !== 'GET' ||
+      e.request.mode !== 'navigate' ||
+      u.origin !== self.location.origin ||
+      ![new URL(ROOT).pathname,
+        new URL(INDEX).pathname].includes(u.pathname)) return;
 
-  const key = home ? INDEX : request.url;
+  const work = refresh();
 
-  if (!home && !FILES.some(file =>
-    new URL(file, ROOT).href === key)) return;
+  e.waitUntil(work.catch(() => {}));
 
-  const cachePromise = caches.open(CACHE);
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(INDEX);
 
-  const fresh = timedFetch(request, 15000);
+    if (hit) return hit;
 
-  event.waitUntil(fresh.then(async response => {
-    const cache = await cachePromise;
-    await cache.put(key, response.clone());
-  }).catch(() => {}));
-
-  event.respondWith((async () => {
-    const cache = await cachePromise;
-    const cached = await cache.match(key);
-
-    if (!cached) {
-      try {
-        return await fresh;
-      } catch {
-        return Response.error();
-      }
-    }
-
-    try {
-      return await Promise.race([
-        fresh,
-        new Promise(resolve =>
-          setTimeout(() => resolve(cached), 3000)
-        )
-      ]);
-    } catch {
-      return cached;
-    }
+    await work;
+    return await cache.match(INDEX) || Response.error();
   })());
 });
