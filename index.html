@@ -428,7 +428,7 @@ const stemKeys=["vocals", "drums", "bass", "other", "lead", "choir"];function at
 
 <script>
 (()=>{
- const BUILD='music-studio-cloud-tracks-v3';
+ const BUILD='music-studio-cloud-mixers-v4';
  if(!('serviceWorker' in navigator))return;
  let checking=false;
  async function check(){
@@ -462,4 +462,9 @@ html body :is(#dlstudio,#df-room,#persistentPlayer) select{color:#ffe4ad!importa
 
 <style id="dlc-cloud-playlist">
 html body #plgrid button[style*="position:absolute"]{background-image:none!important;color:#fff!important;text-shadow:0 1px 2px #222!important;border-color:#222!important;}
+</style>
+
+<style id="dlc-cloud-mixers">
+html body #stmixgrid > details.panel {background:var(--dlc-sun-cloud) center 30% / cover no-repeat!important;color:#241b2b!important;}
+html body #stmixgrid > details.panel :is(summary,label,output) {color:#241b2b!important;text-shadow:0 1px 2px #fff5df!important;}
 </style>
