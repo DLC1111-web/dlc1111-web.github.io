@@ -1,4 +1,4 @@
-const CACHE = 'dlc1111-v10.7';
+const CACHE = 'dlc1111-v10.8';
 const INDEX = new URL('index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
 let pending;
@@ -47,8 +47,11 @@ self.addEventListener('install', e => {
     const old = await caches.match(INDEX) ||
                 await caches.match(ROOT);
 
-    if (old) await cache.put(INDEX, old);
-    else await refresh();
+    try { await refresh(); }
+    catch (err) {
+      if (old) await cache.put(INDEX, old);
+      else throw err;
+    }
 
     await self.skipWaiting();
   })());
@@ -63,7 +66,7 @@ self.addEventListener('message', e => {
     e.waitUntil(refresh().then(() =>
       e.source?.postMessage({
         type: 'DLC_VERSION',
-        version: '10.7'
+        version: '10.8'
       })
     ).catch(() => {}));
   }
@@ -84,11 +87,7 @@ self.addEventListener('fetch', e => {
 
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(INDEX);
-
-    if (hit) return hit;
-
-    await work;
+    await work.catch(() => {});
     return await cache.match(INDEX) || Response.error();
   })());
 });
