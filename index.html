@@ -588,6 +588,69 @@ html body #persistentPlayer select {
 html body input::placeholder,html body textarea::placeholder {color:#6e4948;opacity:1}
 html body audio::-webkit-media-controls-panel {background-color:#f5c6b7}
 </style>
+<style id="dlc-rose-sparkle-20261218">
+/* DLC1111 — rose lettering, with restrained sparkle on large titles only. */
+:root {
+  --dlc-rose-text:#681039;
+  --dlc-rose-on-dark:#ffd0e8;
+  --dlc-rose-glitter: radial-gradient(ellipse .65px 2px at center,#ffe5f1 0%,transparent 100%),radial-gradient(ellipse 2px .65px at center,#ffe5f1 0%,transparent 100%),radial-gradient(circle .75px at center,#ffb5d8 0%,transparent 100%),linear-gradient(125deg,#5b0734 0%,#8d1953 46%,#630a3b 100%);
+}
+html body {color:var(--dlc-rose-text)}
+html body main>header,
+html body main>header :is(h1,h2,h3,p,span,a),
+html body main>footer,
+html body #nav#nav,
+html body #nav#nav button,
+html body #nav#nav button *,
+html body main :is(#view#view,#persistentPlayer#persistentPlayer),
+html body main :is(#view#view,#persistentPlayer#persistentPlayer) :is(h1,h2,h3,h4,h5,h6,p,span,div,section,article,aside,small,strong,b,em,i,a,label,summary,output,li,dt,dd,th,td,button,select,option,input,textarea,pre,code):not(canvas,svg,svg *,#dlcanvas,#dlcanvas *,#dlframe,#dlframe *,#dvcanvas,#dvcanvas *,#dgrid,#dgrid *,#stplgrid,#stplgrid *,#sp-live-radar,#sp-live-radar *,.sp-radar,.sp-radar *,#sp-radar,#sp-radar *,#enochPaper:not(.enoch-day),#enochPaper:not(.enoch-day) *,#sp-graph,#sp-graph *),
+html body dialog#dlc-oracle-viewer,
+html body dialog#dlc-oracle-viewer :is(p,label,small,h1,h2,h3,a,button,span),
+html body dialog:not(#dlc-oracle-viewer) :is(h1,h2,h3,h4,p,label,small,span,a,button) {
+  color:var(--dlc-rose-text)!important;
+  text-shadow:0 1px 2px rgba(255,235,222,.75)!important;
+}
+/* Match the high-specificity previous gold rules directly, including headings and player labels. */
+html body main #view#view #df-room :is(h2,h3,p,label,small,.muted),
+html body main #persistentPlayer#persistentPlayer :is(label,span,p,#nowPlaying),
+html body main #view#view #dlstudio :is(h2,h3,h4,p,label,small,summary,a,output):not(#dlcanvas *,#dlframe *,#dgrid *,#stplgrid *),
+html body main #view#view #dv :is(h2,h3,h4,p,label,small,a):not(#dvcanvas *),
+html body main #view#view #enochPaper.enoch-day :is(h3,div),
+html body main #view#view #df-room #df-hz,
+html body main #view#view #df-room #df-time {
+  color:var(--dlc-rose-text)!important;
+  text-shadow:0 1px 2px rgba(255,235,222,.75)!important;
+}
+/* Selects need a light surface for dark rose lettering. */
+html body main :is(#view#view,#persistentPlayer#persistentPlayer) select {
+  color:var(--dlc-rose-text)!important;
+  background:var(--dlc-floral-small)!important;
+  border-color:#be9259!important;
+  text-shadow:none!important;
+}
+html body main select option {background:#ffe5ee!important;color:var(--dlc-rose-text)!important}
+html body main :is(input,textarea)::placeholder {color:#82455f!important;text-shadow:none!important;opacity:1}
+/* The dedicated night-reading view and green radar remain legible. */
+html body main #view#view #enochPaper:not(.enoch-day),
+html body main #view#view #enochPaper:not(.enoch-day) :is(div,p,span) {color:#fff1f7!important;text-shadow:none!important}
+html body main #view#view #enochPaper:not(.enoch-day) #enochTitle {color:var(--dlc-rose-on-dark)!important;text-shadow:none!important}
+html body main #view#view #sp-room .sp-digital {color:#155a48!important;text-shadow:none!important}
+html body main #view#view #sp-room .sp-message span {color:var(--dlc-rose-text)!important}
+/* Small points of light are clipped INSIDE title glyphs, not over reading text. */
+@supports ((-webkit-background-clip:text) or (background-clip:text)) {
+  html body main>header h1,
+  html body main #view#view :is(h1,h2):not(#enochPaper *,#dlcanvas *,#dlframe *,#dvcanvas *,#dgrid *,#stplgrid *,#sp-radar *,.sp-radar *,#sp-live-radar *) {
+    background-image:var(--dlc-rose-glitter)!important;
+    background-repeat:repeat,repeat,repeat,no-repeat!important;
+    background-size:17px 19px,17px 19px,11px 13px,100% 100%!important;
+    background-position:0 0,0 0,4px 5px,0 0!important;
+    -webkit-background-clip:text!important;
+    background-clip:text!important;
+    -webkit-text-fill-color:transparent!important;
+    text-shadow:none!important;
+  }
+}
+</style>
 <script id="dlc-oracle-room-20261218">(() => {
   'use strict';
   const NL = () => document.documentElement.lang !== 'en';
@@ -649,7 +712,7 @@ html body audio::-webkit-media-controls-panel {background-color:#f5c6b7}
   const beach = css.getPropertyValue('--dlc-light-beach');
   const flower = css.getPropertyValue('--dlc-flower');
   const shared = `
-:root{--cloud:${cloud};--beach:${beach};--ink:#432b30;--flower:${flower};--panel:linear-gradient(rgba(255,235,204,.35),rgba(255,232,224,.35)),var(--flower) center top/100% auto repeat-y;--small:linear-gradient(rgba(255,239,216,.53),rgba(255,239,216,.53)),var(--flower) center/cover no-repeat}
+:root{--cloud:${cloud};--beach:${beach};--ink:#681039;--flower:${flower};--panel:linear-gradient(rgba(255,235,204,.35),rgba(255,232,224,.35)),var(--flower) center top/100% auto repeat-y;--small:linear-gradient(rgba(255,239,216,.53),rgba(255,239,216,.53)),var(--flower) center/cover no-repeat}
 html{background:#ffedd5}
 body{background:transparent!important;isolation:isolate;color:var(--ink)!important;min-height:100vh}
 body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none}
@@ -658,6 +721,17 @@ body::after{z-index:-1;background:var(--cloud) center top/cover no-repeat;-webki
 h1,h2,h3,a{color:var(--ink)!important;text-shadow:0 1px 2px #fff3d4!important}
 button:not(.sq),select{background:linear-gradient(#fff4d888,#ffe2d288),var(--cloud) center 30%/cover!important;color:var(--ink)!important;border-color:#be9259!important;text-shadow:none!important}
 .panel,dialog{background:var(--panel)!important;color:var(--ink)!important;border-color:#be9259!important}
+
+body :is(header,main,footer,.panel,dialog,.divine-app,#app,#log){color:var(--ink)!important}
+body :is(header,main,footer,.panel,dialog,.divine-app,#app,#log) :is(h1,h2,h3,h4,p,span,small,label,summary,a,strong,b,div,li,button,select):not(.sq,.sq *, .divine-front,.divine-front *, .divine-back,.divine-back *, .unit small,.unit small *){color:var(--ink)!important}
+body select option{background:#ffe5ee!important;color:var(--ink)!important}
+body :is(.divine-front,.divine-back) :is(p,small,strong,span,.divine-title){color:#ffd8eb!important;text-shadow:none!important}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+body :is(h1,h2):not(.divine-front *,.divine-back *,.sq *){
+background-image:radial-gradient(ellipse .65px 2px at center,#ffe5f1 0%,transparent 100%),radial-gradient(ellipse 2px .65px at center,#ffe5f1 0%,transparent 100%),linear-gradient(125deg,#5b0734,#8d1953 46%,#630a3b)!important;
+background-size:17px 19px,17px 19px,100% 100%!important;
+-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important}
+}
 `;
   const oracleCSS = `
 header{padding:18px 10px!important}
