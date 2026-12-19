@@ -1359,7 +1359,7 @@ function cloneStatus(message){if($('dvsCloneStatus'))$('dvsCloneStatus').textCon
 function selectedClone(){return cloneList().find(c=>c.id===cloneSelected)}
 function autoZones(p=project){const scenes=cloneList(p).filter(c=>c.mode==='scene'),n=scenes.length+1;scenes.forEach((c,i)=>{c.left=(i+1)/n;c.right=(i+2)/n;c.top=0;c.bottom=1});p.cloneAuto=true}
 function cloneTime(c,at,speed=project.speed){const local=c.from+Math.max(0,at-c.start)*speed,last=Math.max(c.from,c.to-.045);return {visible:at+0.001>=c.start,play:at+0.001>=c.start&&local<last,time:clamp(local,c.from,last)}}
-function disposeClone(o){if(!o)return;o.el.pause();o.el.removeAttribute('src');o.el.load();o.el.remove()}
+function disposeClone(o){if(!o)return;try{o.source?.disconnect();o.gain?.disconnect()}catch(_){};o.el.pause();o.el.removeAttribute('src');o.el.load();o.el.remove()}
 function clearCloneMedia(){for(const o of cloneMedia.values())disposeClone(o);cloneMedia.clear()}
 async function setupClones(token=run){
  const desired=new Set(cloneList().map(c=>c.id));for(const [k,o] of cloneMedia)if(!desired.has(k)||o.asset!==cloneList().find(c=>c.id===k)?.asset){disposeClone(o);cloneMedia.delete(k)}
@@ -1368,7 +1368,7 @@ async function setupClones(token=run){
   if(!project.assets[c.asset])throw Error('Clone video missing');
   let o=cloneMedia.get(c.id);
   if(!o){const el=mediaElement('video');el.muted=true;el.defaultMuted=true;el.preload='auto';el.loop=false;const cut=document.createElement('canvas');o={asset:c.asset,el,cut,hasCut:false,pending:null};cloneMedia.set(c.id,o);$('dvsRoot').append(el);el.src=getUrl(c.asset);el.load()}
-  if(o.el.readyState<2)await waitEvent(o.el,['loadedmetadata','loadeddata','canplay'],25000,()=>o.el.readyState>=2&&o.el.videoWidth>0)
+  if(ac)cloneGain(c,o);if(o.el.readyState<2)await waitEvent(o.el,['loadedmetadata','loadeddata','canplay'],25000,()=>o.el.readyState>=2&&o.el.videoWidth>0)
  }
  if(token!==run||!connected())throw new DOMException('Changed','AbortError')
 }
@@ -1418,7 +1418,7 @@ function refreshClones(){
  for(let i=0;i<list.length;i++){const c=list[i];sel.add(new Option('Clone '+(i+2)+' · '+(project.assets[c.asset]?.name||'Video'),c.id))}sel.value=cloneSelected||'';
  const c=selectedClone();$('dvsCloneControls').hidden=!c;$('dvsCloneCount').textContent=(project.clips.length?1:0)+list.length+' / '+(MAX_CLONES+1)+' '+tr('videolagen','video layers');
  if(!c)return;
- for(const [k,v] of [['dvsCloneMode',c.mode],['dvsCloneL',c.left*100],['dvsCloneR',c.right*100],['dvsCloneT',c.top*100],['dvsCloneB',c.bottom*100],['dvsCloneX',c.x*100],['dvsCloneY',c.y*100],['dvsCloneScale',c.scale*100],['dvsCloneAngle',c.angle],['dvsCloneOpacity',c.opacity*100],['dvsCloneStart',c.start],['dvsCloneFrom',c.from],['dvsCloneTo',c.to]])$(k).value=v;
+ for(const [k,v] of [['dvsCloneMode',c.mode],['dvsCloneL',c.left*100],['dvsCloneR',c.right*100],['dvsCloneT',c.top*100],['dvsCloneB',c.bottom*100],['dvsCloneX',c.x*100],['dvsCloneY',c.y*100],['dvsCloneScale',c.scale*100],['dvsCloneAngle',c.angle],['dvsCloneOpacity',c.opacity*100],['dvsCloneAudio',num(c.audio)*100],['dvsCloneStart',c.start],['dvsCloneFrom',c.from],['dvsCloneTo',c.to]])$(k).value=v;
  $('dvsCloneAI').checked=c.ai;$('dvsCloneFreeControls').hidden=c.mode!=='free';
 }
 async function addClone(file){
@@ -1427,7 +1427,7 @@ async function addClone(file){
  pause();cloneBusy=true;const stamp=mountId;try{
  cloneStatus(tr('Clone video lezen…','Reading clone video…')+' '+file.name);
  const a=await inspectFile(file,'video');if(stamp!==mountId||!connected())return;
- pushUndo();migrateClones(project);project.assets[a.id]=a;const c={id:id(),asset:a.id,mode:'scene',ai:false,from:0,to:a.duration,start:0,left:.5,right:1,top:0,bottom:1,x:.75,y:.5,scale:.7,angle:0,opacity:1,mirror:1};
+ pushUndo();migrateClones(project);project.assets[a.id]=a;const c={id:id(),asset:a.id,mode:'scene',ai:false,from:0,to:a.duration,start:0,left:.5,right:1,top:0,bottom:1,x:.75,y:.5,scale:.7,angle:0,opacity:1,mirror:1,audio:0};
  project.clones.push(c);cloneSelected=c.id;if(project.cloneAuto)autoZones();refreshClones();await seek(head);await persist();cloneStatus(tr('Clone toegevoegd ✓','Clone added ✓')+' '+a.name);
  }finally{cloneBusy=false}
 }
@@ -1443,7 +1443,7 @@ function canvasSize(){let ar=clamp(aspect(),.25,4),max=Number(project.resolution
 function setCanvas(){if(!canvasEl)return;const {w,h}=canvasSize();if(canvasEl.width!==w||canvasEl.height!==h){canvasEl.width=w;canvasEl.height=h;segFrame=null}canvasEl.style.width='min(100%, '+(60*w/h)+'dvh)';canvasEl.style.height='auto'}
 function stopElements(){for(const el of [media,bgEl,musicEl])el?.pause();stopClones()}
 function pause(){playing=false;run++;stopElements();updateTime();if($('dvsPlay'))$('dvsPlay').textContent='▶ Play'}
-async function primeAudio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('AudioContext unavailable');ac=new C();destination=ac.createMediaStreamDestination();voiceGain=ac.createGain();musicGain=ac.createGain();monitor=ac.createGain();const voice=ac.createMediaElementSource(media),music=ac.createMediaElementSource(musicEl);voice.connect(voiceGain);music.connect(musicGain);for(const g of [voiceGain,musicGain]){g.connect(destination);g.connect(monitor)}monitor.connect(ac.destination);media.volume=1;musicEl.volume=1}await ac.resume();voiceGain.gain.value=project.voiceVol;musicGain.gain.value=project.musicVol;monitor.gain.value=exporting?0:1}
+async function primeAudio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('AudioContext unavailable');ac=new C();destination=ac.createMediaStreamDestination();voiceGain=ac.createGain();musicGain=ac.createGain();monitor=ac.createGain();const voice=ac.createMediaElementSource(media),music=ac.createMediaElementSource(musicEl);voice.connect(voiceGain);music.connect(musicGain);for(const g of [voiceGain,musicGain]){g.connect(destination);g.connect(monitor)}monitor.connect(ac.destination);media.volume=1;musicEl.volume=1}await ac.resume();voiceGain.gain.value=project.voiceVol;musicGain.gain.value=project.musicVol;for(const c of cloneList())cloneGain(c,cloneMedia.get(c.id));setMonitor()}
 function volumes(){if(voiceGain)voiceGain.gain.value=project.voiceVol;else if(media)media.volume=project.voiceVol;if(musicGain)musicGain.gain.value=project.musicVol;else if(musicEl)musicEl.volume=project.musicVol}
 async function loadClip(i,local,token){
  if(!media||!project.clips[i])throw Error('No clip');const c=project.clips[i],url=getUrl(c.asset);
@@ -1484,15 +1484,15 @@ function paint(){
  const r=fgGeometry(w,h),f=project.fx;x.save();x.translate(r.cx,r.cy);x.rotate(r.angle);x.scale(f.mirror,1);x.globalAlpha=f.opacity;x.filter='brightness('+f.brightness+'%) contrast('+f.contrast+'%) saturate('+f.saturation+'%)';x.drawImage(fg,-r.w/2,-r.h/2,r.w,r.h);x.restore()}}
  drawClones(x,w,h,head);
  for(const a of project.texts){if(head+0.03<a.start||head>a.end+.03)continue;const script=a.script,txt=script==='normal'?a.text:window.DLCStudioLanguage.encode(a.text,script),font=script==='next'?'DivineNext':script==='celestial'?'Celestial':a.font;const size=Math.max(10,w*a.size/100),cx=a.x*w,cy=a.y*h;const lines=String(txt).split('\n');x.save();x.font='bold '+size+'px "'+font+'"';x.textBaseline='middle';x.textAlign='center';if(a.mix){const p=x.createLinearGradient(cx-w*.4,0,cx+w*.4,0);p.addColorStop(0,a.color);p.addColorStop(.5,a.color2);p.addColorStop(1,a.color3);x.fillStyle=p}else x.fillStyle=a.color;x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=3;lines.forEach((v,i)=>x.fillText(v,cx,cy+(i-(lines.length-1)/2)*size*1.18,w*.94));x.restore()}
- x.restore()
+ x.restore();liveMirror()
 }
 async function drawFrame(){if(project.fx.ai||cloneList().some(c=>c.ai))await segmentCloneFrame();paint()}
 function updateTime(){const s=$('dvsTime'),seek=$('dvsSeek');if(s)s.textContent=fmt(head)+' / '+fmt(duration());if(seek){seek.max=Math.max(.001,duration());seek.value=head}if($('dvsProgress')&&exporting)$('dvsProgress').value=duration()?100*head/duration():0}
 async function seek(at){pause();const w=where(at);if(!w){head=0;paint();updateTime();return}const token=run;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setupClones(token);await setAuxTime(head,false);await syncClones(head,false,true,token);await drawFrame();updateTime();syncTimeline()}
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
-async function playback(token,{from=0,record=false}={}){
+async function playback(token,{from=0,record=false,beforePlay=null}={}){
  let w=where(from);if(!w)return;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setupClones(token);await setAuxTime(head,false);await syncClones(head,false,true,token);await drawFrame();
- if(token!==run||!connected())throw new DOMException('Cancelled','AbortError');if(record)recording.start(500);await media.play();if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}await setAuxTime(head,true);if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}playing=true;await syncClones(head,true,false,token);if($('dvsPlay'))$('dvsPlay').textContent='⏸ Pause';
+ if(token!==run||!connected())throw new DOMException('Cancelled','AbortError');if(beforePlay)await beforePlay();if(token!==run||!connected())throw new DOMException('Cancelled','AbortError');if(record)recording.start(500);await media.play();if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}await setAuxTime(head,true);if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}playing=true;await syncClones(head,true,false,token);if($('dvsPlay'))$('dvsPlay').textContent='⏸ Pause';
  while(token===run&&connected()&&!cancelled&&playing){const a=timeline()[active];if(!a)break;head=clamp(a.start+(media.currentTime-a.clip.start)/project.speed,a.start,a.end);
  await syncClones(head,true,false,token);await drawFrame();updateTime();if(token!==run||cancelled||!playing)break;
  if(media.ended||media.currentTime>=a.clip.end-.025){head=a.end;media.pause();if(active+1>=project.clips.length){head=duration();paint();updateTime();break}
@@ -1501,7 +1501,7 @@ async function playback(token,{from=0,record=false}={}){
  }
  if(token===run){playing=false;stopElements();if($('dvsPlay'))$('dvsPlay').textContent='▶ Play';updateTime()}
 }
-async function togglePlay(){if(playing){pause();return}if(!project.clips.length)throw Error(tr('Voeg eerst een video toe.','Add a video first.'));const b=$('dvsPlay');b.disabled=true;cancelled=false;let token=++run;try{await primeAudio();if(token!==run)return;const task=playback(token,{from:head>=duration()-.05?0:head});const poll=setInterval(()=>{if(playing||token!==run){clearInterval(poll);if(b.isConnected&&!exporting)b.disabled=false}},100);try{await task}finally{clearInterval(poll)}}catch(e){if(token===run)pause();throw e}finally{if(b.isConnected&&!exporting)b.disabled=false}}
+async function togglePlay(){if(liveTake)return;if(playing){pause();return}if(!project.clips.length)throw Error(tr('Voeg eerst een video toe.','Add a video first.'));const b=$('dvsPlay');b.disabled=true;cancelled=false;let token=++run;try{await primeAudio();if(token!==run)return;const task=playback(token,{from:head>=duration()-.05?0:head});const poll=setInterval(()=>{if(playing||token!==run){clearInterval(poll);if(b.isConnected&&!exporting)b.disabled=false}},100);try{await task}finally{clearInterval(poll)}}catch(e){if(token===run)pause();throw e}finally{if(b.isConnected&&!exporting)b.disabled=false}}
 function textLayer(){return project.texts.find(a=>a.id===activeText)}
 function syncTimeline(){const el=$('dvsTimeline');if(!el)return;el.replaceChildren();for(const a of timeline()){let b=document.createElement('button');b.type='button';b.textContent=(a.i+1)+'. '+(project.assets[a.clip.asset]?.name||'Clip').slice(0,24)+' · '+fmt(a.end-a.start);b.setAttribute('aria-pressed',String(a.i===active));b.onclick=action(()=>seek(a.start));el.append(b)}syncClipFields()}
 function syncClipFields(){const c=project.clips[active];if(!$('dvsTrimStart'))return;$('dvsTrimStart').value=c?c.start.toFixed(2):0;$('dvsTrimEnd').value=c?c.end.toFixed(2):0;$('dvsClipName').textContent=c?(project.assets[c.asset]?.name||'')+' · '+fmt(project.assets[c.asset].duration):tr('Geen clip','No clip')}
@@ -1529,7 +1529,7 @@ async function exportVideo(){
  status(tr('Video renderen… laat het scherm aan.','Rendering… keep the screen on.'));await playback(tok,{from:0,record:true});
  if(rec.state!=='inactive')rec.stop();await stopped;if(tok!==run||cancelled||!connected())throw new DOMException('Cancelled','AbortError');
  const type=(rec.mimeType||m).split(';')[0];if(!['video/mp4','video/webm'].includes(type))throw Error('Unsupported output');const blob=new Blob(chunks,{type});if(!blob.size)throw Error('Empty video');lastBlob={blob,name:safeName(project.title)+(type==='video/mp4'?'.mp4':'.webm')};status(tr('Video gereed. Tik op Opslaan in Downloads.','Video ready. Tap Save to Downloads.')); 
- }finally{if(stamp===mountId){if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};recording=null;if(recStream)for(const track of recStream.getVideoTracks())track.stop();recStream=null;stopElements();playing=false;exporting=false;if(monitor)monitor.gain.value=1;if(connected()){lock(false);$('dvsSaveRender').hidden=!lastBlob;$('dvsPlay').textContent='▶ Play'}updateTime()}}
+ }finally{if(stamp===mountId){if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};recording=null;if(recStream)for(const track of recStream.getVideoTracks())track.stop();recStream=null;stopElements();playing=false;exporting=false;setMonitor();if(connected()){lock(false);$('dvsSaveRender').hidden=!lastBlob;$('dvsPlay').textContent='▶ Play'}updateTime()}}
 }
 async function saveOutput(){if(!lastBlob)throw Error('Render first');await window.DLCStudioSave(lastBlob.blob,lastBlob.name,status)}
 async function cancelExport(){cancelled=true;pause();status(tr('Render geannuleerd.','Render cancelled.'))}
@@ -1539,12 +1539,96 @@ const inputRange=(id,label,min,max,val,step=1)=>'<label>'+label+' <input id="'+i
 const fontList=['Arial','Georgia','Times New Roman','Courier New','Great Vibes','Allura','Permanent Marker','Lobster','Roboto','Raleway','Rubik Spray Paint'];
 async function listUI(){const sel=$('dvsProjects');if(!sel)return;const keys=await listProjects();if(!sel.isConnected)return;sel.replaceChildren(new Option(tr('Kies project','Choose project'),''));for(const k of keys)sel.add(new Option(k.slice(6),k))}
 async function openProject(p){pause();clearCloneMedia();project=migrateClones(p);cloneSelected=null;active=-1;head=0;activeText=null;segFrame=null;bgKey=null;musicKey=null;media.dataset.asset='';media.removeAttribute('src');media.load();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refreshMask();refresh();persist()}
+let liveTake=null;
+function setMonitor(){if(monitor)monitor.gain.value=(exporting||liveTake?.mute)?0:1}
+function cloneGain(c,o){if(!o||!ac)return;if(!o.gain){o.source=ac.createMediaElementSource(o.el);o.gain=ac.createGain();o.source.connect(o.gain);o.gain.connect(destination);o.gain.connect(monitor)}o.el.muted=false;o.el.volume=1;o.gain.gain.value=clamp(num(c.audio),0,1)}
+function liveMessage(msg){const el=$('dvsLiveStatus');if(el)el.textContent=msg}
+function liveControls(s){
+ if(liveTake!==s)return;const busy=['countdown','recording','processing','opening'].includes(s.state);
+ $('dvsLiveOpenCam').disabled=busy;$('dvsLiveFacing').disabled=busy;$('dvsLiveMic').disabled=busy;$('dvsLiveStartAt').disabled=busy;
+ $('dvsLiveRecord').disabled=s.state!=='ready';$('dvsLiveStop').disabled=s.state!=='recording';$('dvsLiveCancel').disabled=s.state==='processing';
+ $('dvsLiveOpenCam').hidden=!!s.stream;$('dvsLiveRecord').hidden=s.state==='recording'||s.state==='processing';$('dvsLiveStop').hidden=s.state!=='recording';
+}
+function liveMirror(){const c=$('dvsLiveReference');if(!liveTake||!c||!canvasEl)return;if(c.width!==canvasEl.width||c.height!==canvasEl.height){c.width=canvasEl.width;c.height=canvasEl.height}c.getContext('2d').drawImage(canvasEl,0,0);const t=$('dvsLiveTime');if(t)t.textContent=fmt(head)+' / '+fmt(duration())}
+function releaseCamera(s){if(!s)return;for(const track of s.stream?.getTracks()||[])track.stop();s.stream=null;const camera=$('dvsLiveCamera');if(camera&&liveTake===s){camera.pause();camera.srcObject=null}}
+function closeLive(s,discard=true){if(!s||liveTake!==s)return;s.cancelled=discard;if(s.rec&&s.rec.state!=='inactive')try{s.rec.stop()}catch(_){};releaseCamera(s);if(['recording','countdown','processing'].includes(s.state))pause();liveTake=null;setMonitor();const modal=$('dvsLiveModal');if(modal)modal.hidden=true}
+function openLive(){
+ if(exporting||cloneBusy||liveTake)return;if(!project.clips.length)throw Error(tr('Voeg eerst je hoofdvideo toe.','Add the main video first.'));if(cloneList().length>=MAX_CLONES)throw Error(tr('Maximaal vier extra videolagen.','Maximum four extra video layers.'));
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error(tr('Camera-opname wordt niet ondersteund op dit toestel.','Camera recording unavailable on this device.'));
+ pause();let start=head>=duration()-.12?0:head;liveTake={stamp:mountId,state:'idle',mute:true,start,stream:null,rec:null,cancelled:false,bytes:0,stopAt:0,recordAt:0};
+ $('dvsLiveStartAt').innerHTML='';$('dvsLiveStartAt').add(new Option(tr('Begin video','Beginning'),0));if(start>.08)$('dvsLiveStartAt').add(new Option(tr('Huidige positie','Current position')+' ('+fmt(start)+')',start));$('dvsLiveMute').checked=true;$('dvsLiveMic').checked=true;$('dvsLiveModal').hidden=false;setMonitor();liveControls(liveTake);liveMirror();liveMessage(tr('Open de camera om te beginnen.','Open the camera to begin.'));
+}
+async function openLiveCamera(){
+ const s=liveTake;if(!s||s.state==='opening')return;releaseCamera(s);s.state='opening';liveControls(s);liveMessage(tr('Camera en microfoon openen…','Opening camera and microphone…'));
+ const audio=$('dvsLiveMic').checked?{echoCancellation:true,noiseSuppression:true,autoGainControl:true}:false;
+ const opts={video:{facingMode:{ideal:$('dvsLiveFacing').value},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}},audio};
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia(opts);if(liveTake!==s||s.cancelled){for(const trk of stream.getTracks())trk.stop();return}if(document.hidden)throw Error('Return to the editor and open the camera again');s.stream=stream;const cam=$('dvsLiveCamera');cam.srcObject=stream;cam.muted=true;await cam.play();if(liveTake!==s)return;s.state='ready';liveControls(s);liveMessage(tr('Klaar! Druk op Record.','Ready! Tap Record.'))}catch(e){if(stream)for(const trk of stream.getTracks())trk.stop();if(liveTake===s){releaseCamera(s);s.state='idle';liveControls(s);liveMessage(tr('Camera openen mislukt: ','Camera failed: ')+(e.message||e)+tr(' Controleer camera- en microfoontoestemming.',' Check camera and microphone permissions.'))}}
+}
+function takeMime(stream){const audio=stream.getAudioTracks().length>0;const types=audio?['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp8','video/webm'];return types.find(x=>MediaRecorder.isTypeSupported?.(x))||''}
+function stopTakeRecording(s){if(!s)return;if(!s.stopAt)s.stopAt=performance.now();if(s.rec&&s.rec.state!=='inactive')try{s.rec.stop()}catch(_){};releaseCamera(s)}
+function stopLive(){const s=liveTake;if(!s||s.state!=='recording')return;stopTakeRecording(s);pause();s.state='processing';liveControls(s);liveMessage(tr('Opname voorbereiden…','Preparing recording…'))}
+// Add Duration to streamed WebM when Info has no Duration or SeekHead. Other containers are kept unchanged.
+async function fixLiveWebM(blob,seconds){
+ try{const b=new Uint8Array(await blob.arrayBuffer());const read=(p,isId=false)=>{if(p>=b.length)return null;let n=1,bit=128;while(n<=8&&!(b[p]&bit)){n++;bit>>=1}if(n>8||p+n>b.length||isId&&n>4)return null;let v=isId?b[p]:b[p]& (bit-1),unknown=!isId&&v===bit-1;for(let i=1;i<n;i++){v=v*256+b[p+i];unknown=unknown&&b[p+i]===255}return {n,v,unknown}};
+ const at=p=>{const i=read(p,true);if(!i)return null;const sz=read(p+i.n);if(!sz)return null;const start=p+i.n+sz.n,end=sz.unknown?b.length:start+sz.v;return end>b.length||end<start?null:{id:i.v,p,start,end,sz,idLen:i.n}};
+ const sizeBytes=(v,n)=>{const a=new Uint8Array(n);let q=v;for(let i=n-1;i>=0;i--){a[i]=q%256;q=Math.floor(q/256)}a[0]|=1<<(8-n);return a};
+ let seg=null;for(let p=0;p<b.length;){const e=at(p);if(!e)break;if(e.id===0x18538067){seg=e;break}if(e.end<=p)break;p=e.end}if(!seg)return blob;
+ let info=null,scale=1000000,seekHead=false,hasDuration=false;
+ for(let p=seg.start;p<seg.end;){const e=at(p);if(!e)break;if(e.id===0x114d9b74)seekHead=true;if(e.id===0x1549a966)info=e;if(e.id===0x1f43b675)break;if(e.end<=p)break;p=e.end}
+ if(!info||seekHead||info.sz.unknown)return blob;for(let p=info.start;p<info.end;){const e=at(p);if(!e||e.end>info.end)break;if(e.id===0x4489)hasDuration=true;if(e.id===0x2ad7b1){scale=0;for(let i=e.start;i<e.end;i++)scale=scale*256+b[i]}if(e.end<=p)break;p=e.end}if(hasDuration||!scale)return blob;
+ const durationTag=new Uint8Array(11);durationTag.set([0x44,0x89,0x88]);new DataView(durationTag.buffer).setFloat64(3,seconds*1e9/scale,false);
+ const len=info.end-info.start+durationTag.length;let n=info.sz.n;while(len>=2**(7*n)-1&&n<8)n++;
+ const pieces=[b.slice(0,seg.p+seg.idLen),seg.sz.unknown?b.slice(seg.p+seg.idLen,seg.start):sizeBytes(seg.end-seg.start+durationTag.length+n-info.sz.n,seg.sz.n),b.slice(seg.start,info.p+info.idLen),sizeBytes(len,n),b.slice(info.start,info.end),durationTag,b.slice(info.end)];if(!seg.sz.unknown&&seg.end-seg.start+durationTag.length+n-info.sz.n>=2**(7*seg.sz.n)-1)return blob;
+ return new Blob(pieces,{type:blob.type})
+ }catch(_){return blob}
+}
+async function recordedAsset(blob,seconds,settings){
+ if(blob.type==='video/webm')blob=await fixLiveWebM(blob,seconds);
+ const url=URL.createObjectURL(blob),el=mediaElement('video');el.muted=true;el.preload='metadata';$('dvsRoot').append(el);
+ try{el.src=url;el.load();await waitEvent(el,['loadedmetadata','loadeddata','canplay'],25000,()=>el.readyState>=1&&el.videoWidth>0);const d=Number.isFinite(el.duration)&&el.duration>0?el.duration:seconds;return {id:id(),name:'Live Clone '+new Date().toLocaleTimeString().replace(/:/g,'-')+(blob.type==='video/mp4'?'.mp4':'.webm'),blob,type:'video',w:el.videoWidth||settings.width||640,h:el.videoHeight||settings.height||480,duration:d}}
+ finally{el.pause();el.removeAttribute('src');el.load();el.remove();URL.revokeObjectURL(url)}
+}
+async function startLive(){
+ const s=liveTake;if(!s||s.state!=='ready'||!s.stream)return;
+ const from=clamp(num($('dvsLiveStartAt').value),0,Math.max(0,duration()-.1)),limit=Math.min(90,duration()-from);if(limit<.2)throw Error('Choose an earlier start time');
+ const mime=takeMime(s.stream);if(!mime)throw Error('No supported camera encoder');
+ // A live take uses timeline seconds; require normal-speed playback so its recorded duration stays aligned.
+ if(project.speed!==1){liveMessage(tr('Zet Speed eerst op 1×.','Set Speed to 1× before recording.'));return}
+ const rec=new MediaRecorder(s.stream,{mimeType:mime,videoBitsPerSecond:1500000,audioBitsPerSecond:96000});
+ const chunks=[];s.rec=rec;s.state='countdown';s.mic=s.stream.getAudioTracks().length>0;s.settings=s.stream.getVideoTracks()[0]?.getSettings?.()||{};s.start=from;s.stopAt=0;s.recordAt=0;liveControls(s);
+ let cap=MAX_INPUT-Object.values(project.assets).reduce((n,a)=>n+a.blob.size,0),timer;
+ if(cap<1024*1024){s.state='ready';liveControls(s);throw Error('Project source limit: 250 MB')}
+ let finish,fail;const done=new Promise((res,rej)=>{finish=res;fail=rej});done.catch(()=>{});
+ rec.ondataavailable=e=>{if(e.data.size){chunks.push(e.data);s.bytes+=e.data.size;if(s.bytes>cap){s.tooLarge=true;stopLive()}}};
+ rec.onstop=()=>finish();rec.onerror=e=>{fail(e.error||Error('Camera encoder failed'));if(liveTake===s)stopLive()};
+ pause();cancelled=false;const token=++run;
+ try{
+ await primeAudio();setMonitor();
+ try{await playback(token,{from,beforePlay:async()=>{
+  for(let n=3;n>0;n--){if(liveTake!==s||s.cancelled||token!==run)throw new DOMException('Cancelled','AbortError');liveMessage(String(n)+'…');await tick(1000)}
+  if(liveTake!==s||s.cancelled||token!==run)throw new DOMException('Cancelled','AbortError');
+  rec.start(500);s.recordAt=performance.now();s.state='recording';liveControls(s);liveMessage('🔴 REC — '+tr('Opname bezig','Recording'));timer=setTimeout(()=>{if(liveTake===s)stopLive()},limit*1000)
+ }})}catch(e){if(!(s.recordAt&&s.state==='processing'&&e.name==='AbortError'))throw e}
+ if(liveTake!==s||s.cancelled)return;
+ if(!s.recordAt)throw Error('Recording did not start');stopTakeRecording(s);s.state='processing';liveControls(s);liveMessage(tr('Opname toevoegen…','Adding recording…'));
+ await Promise.race([done,new Promise((_,rej)=>setTimeout(()=>rej(Error('Recording finish timed out')),15000))]);
+ if(liveTake!==s||s.cancelled||s.stamp!==mountId)return;
+ if(s.tooLarge)throw Error('Project source limit: 250 MB');
+ const seconds=Math.max(.1,(s.stopAt-s.recordAt)/1000),type=(rec.mimeType||mime).split(';')[0],blob=new Blob(chunks,{type});if(seconds<.2||!blob.size)throw Error('Recording too short');
+ const a=await recordedAsset(blob,seconds,s.settings);if(liveTake!==s||s.cancelled||s.stamp!==mountId)return;
+ pushUndo();migrateClones(project);project.assets[a.id]=a;const c={id:id(),asset:a.id,mode:'free',ai:false,from:0,to:Math.min(a.duration,seconds),start:from,left:0,right:1,top:0,bottom:1,x:.75,y:.5,scale:.6,angle:0,opacity:1,mirror:1,audio:s.mic?1:0};
+ project.clones.push(c);cloneSelected=c.id;target='clone';mode='move';closeLive(s,false);await persist();await seek(from);refresh();cloneStatus(tr('Live opname toegevoegd ✓','Live take added ✓')+' '+a.name);
+ }catch(e){if(liveTake===s){closeLive(s,true);cloneStatus(tr('Live opname mislukt: ','Live recording failed: ')+(e.message||e))}else if(!s.cancelled&&s.stamp===mountId)cloneStatus(tr('Opname opgeslagen; voorbeeld mislukt: ','Recording saved; preview failed: ')+(e.message||e))}
+ finally{clearTimeout(timer);if(liveTake===s){closeLive(s,true)}}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveTake){const s=liveTake;if(s.state==='recording')stopLive();else if(s.state!=='processing'&&s.state!=='opening')closeLive(s,true)}});
+
 function mountUI(root){
  root.innerHTML=`<h2>🎬 Divine Video Studio 1111</h2><p id="dvsStatus" class="dvs-feedback" role="status"></p><div class="panel dj-tools"><input id="dvsTitle" aria-label="Project title" maxlength="100" placeholder="Project name"><label>${tr('Video toevoegen','Add video')} <input id="dvsFiles" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.3gp"></label><p id="dvsImportStatus" role="status" aria-live="polite">${tr('Kies één lokale video (MP4 aanbevolen).','Choose one local video (MP4 recommended).')}</p><div class="dvs-row">${button('dvsNew','＋ New')}${button('dvsUndo','↶ Undo')}${button('dvsRedo','↷ Redo')}</div></div>
  <div class="dvs-preview"><canvas id="dvsCanvas" aria-label="Video preview"></canvas></div><div class="panel dj-tools"><div class="dvs-row">${button('dvsPlay','▶ Play')}${button('dvsStart','⏮')}${button('dvsEnd','⏭')}<span id="dvsTime" class="dvs-time"></span></div><input id="dvsSeek" aria-label="Timeline position" type="range" min="0" max="1" value="0" step=".01"><div class="dvs-timeline" id="dvsTimeline"></div><small id="dvsClipName"></small><div class="dvs-row"><label>Start (s) <input id="dvsTrimStart" type="number" step=".01" min="0"></label><label>End (s) <input id="dvsTrimEnd" type="number" step=".01" min="0"></label>${button('dvsTrim','✂ Trim')}</div><div class="dvs-row">${button('dvsSplit','✂ Split')}${button('dvsUp','← Clip')}${button('dvsDown','Clip →')}${button('dvsRemove','Remove clip')}</div><label>Speed <select id="dvsSpeed">${[.25,.5,.75,1,1.25,1.5,2].map(n=>'<option value="'+n+'">'+n+'×</option>').join('')}</select></label></div>
  <details class="panel dvs-section" open><summary>👥 Divine Clone Mode 1111</summary>
  <div class="dj-tools"><small>${tr('Film jezelf afzonderlijk op verschillende plekken. Gebruik dezelfde stilstaande camera voor Same Scene, of AI Cutout voor losse personen.','Record yourself separately in different positions. Use the same fixed camera for Same Scene, or AI Cutout for free-positioned people.')}</small>
- <label>${tr('Extra video / Clone toevoegen','Add extra video / clone')} <input id="dvsCloneFile" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.3gp"></label><p id="dvsCloneCount"></p><p id="dvsCloneStatus" role="status" aria-live="polite"></p>
+ <label>${tr('Extra video / Clone toevoegen','Add extra video / clone')} <input id="dvsCloneFile" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.3gp"></label><p id="dvsCloneCount"></p><p id="dvsCloneStatus" role="status" aria-live="polite"></p>${button('dvsLiveOpen','🔴 Record clone live')}
  <label>Clone <select id="dvsCloneList"></select></label><div class="dvs-row">${button('dvsCloneAuto','Auto zones')}${button('dvsCloneRemove','Remove clone')}</div>
  <div class="dj-tools" id="dvsCloneControls" hidden>
  <label>Mode <select id="dvsCloneMode"><option value="scene">Same Scene</option><option value="free">Free Layer</option></select></label>
@@ -1552,20 +1636,25 @@ function mountUI(root){
  ${inputRange('dvsCloneL','Crop left edge %',0,99,50)}${inputRange('dvsCloneR','Crop right edge %',1,100,100)}${inputRange('dvsCloneT','Crop top edge %',0,99,0)}${inputRange('dvsCloneB','Crop bottom edge %',1,100,100)}
  <div class="dvs-row">${button('dvsCloneFull','Full crop')}${button('dvsCloneDrag','✥ Move clone')}</div>
  <div id="dvsCloneFreeControls">${inputRange('dvsCloneX','X position %',-50,150,75)}${inputRange('dvsCloneY','Y position %',-50,150,50)}${inputRange('dvsCloneScale','Size %',10,200,70)}${inputRange('dvsCloneAngle','Rotate',-180,180,0)}${button('dvsCloneFlip','↔ Flip')}</div>
- ${inputRange('dvsCloneOpacity','Opacity %',0,100,100)}
+ ${inputRange('dvsCloneOpacity','Opacity %',0,100,100)}${inputRange('dvsCloneAudio','Clone audio %',0,100,0)}
  <div class="dvs-row"><label>Start on timeline (s) <input id="dvsCloneStart" type="number" min="0" step=".1"></label><label>Source in (s) <input id="dvsCloneFrom" type="number" min="0" step=".1"></label><label>Source out (s) <input id="dvsCloneTo" type="number" min="0" step=".1"></label>${button('dvsCloneTiming','Apply timing')}</div>
- <small>${tr('De hoofdvideo bepaalt de lengte; een kortere clone bevriest aan het einde. Extra videolagen zijn stil. Hoofdgeluid en muziek blijven werken.','Main video sets the duration; a shorter clone freezes at its end. Extra video layers are muted. Main audio and music remain available.')}</small>
+ <small>${tr('De hoofdvideo bepaalt de lengte; een kortere clone bevriest aan het einde. Regel het geluid van iedere clone met Clone audio. Hoofdgeluid en muziek blijven werken.','Main video sets the duration; a shorter clone freezes at its end. Use Clone audio to adjust each clone. Main audio and music remain available.')}</small>
  </div></div></details>
  <details class="panel dvs-section" open><summary>✂ AI Cutout / Mask</summary><div class="dj-tools"><label><input id="dvsAI" type="checkbox"> AI Person cutout</label><small>${tr('AI houdt personen zichtbaar; het kiest niet automatisch één persoon uit een groep. Eerste gebruik: internet.','AI keeps people visible; it does not isolate a particular person in a crowd. Internet on first use.')}</small><label>Mode <select id="dvsMode"><option value="move">✥ Move</option><option value="erase">Erase</option><option value="restore">Restore</option><option value="keep">Keep area (paint)</option></select></label><label>Move layer <select id="dvsTarget"><option value="video">Video</option><option value="text">Selected text</option><option value="clone">Selected clone</option></select></label>${inputRange('dvsBrush','Brush',5,150,34)}<div class="dvs-row">${button('dvsMaskUndo','Undo stroke')}${button('dvsMaskReset','Reset mask')}</div><small>${tr('Gum of schilder wat zichtbaar blijft. Handmatig masker blijft op dezelfde plek in de bronvideo.','Erase or paint what remains visible. Manual masks stay at fixed source coordinates throughout the video.')}</small></div></details>
  <details class="panel dvs-section"><summary>🌴 Background</summary><div class="dj-tools"><label>Color <input id="dvsBGColor" type="color"></label><label>Photo / Video <input id="dvsBGFile" type="file" accept="image/*,video/*"></label><small id="dvsBgName"></small>${button('dvsBgRemove','Remove background')}</div></details>
  <details class="panel dvs-section"><summary>🎚 Adjust / Transform</summary><div class="dj-tools">${inputRange('dvsScale','Size %',10,300,100)}${inputRange('dvsOpacity','Opacity %',0,100,100)}${inputRange('dvsAngle','Rotate',-180,180,0)}${inputRange('dvsBrightness','Brightness',0,200,100)}${inputRange('dvsContrast','Contrast',0,200,100)}${inputRange('dvsSaturation','Saturation',0,200,100)}<div class="dvs-row">${button('dvsFlip','↔ Flip')}${button('dvsCenter','Center')}</div></div></details>
  <details class="panel dvs-section"><summary>✍ Text / Divine Language</summary><div class="dj-tools"><div class="dvs-row">${button('dvsTextAdd','＋ Text')}${button('dvsTextRemove','Remove text')}</div><select id="dvsTextList" aria-label="Text layers"></select><div id="dvsTextControls" class="dj-tools"><textarea id="dvsTextValue" rows="3" maxlength="2000"></textarea><label>Font <select id="dvsFont">${fontList.map(f=>'<option>'+f+'</option>').join('')}</select></label><label>Script <select id="dvsScript"><option value="normal">Normal</option><option value="next">Divine Language</option><option value="celestial">Celestial</option></select></label>${inputRange('dvsTextSize','Size',2,18,8,.5)}<div class="dvs-row"><label><input id="dvsGradient" type="checkbox"> 🌈 Mix</label><input id="dvsColor1" type="color"><input id="dvsColor2" type="color"><input id="dvsColor3" type="color"></div><div class="dvs-row"><label>From (s) <input id="dvsTextStart" type="number" min="0" step=".1"></label><label>To (s) <input id="dvsTextEnd" type="number" min="0" step=".1"></label></div></div></div></details>
  <details class="panel dvs-section"><summary>♫ Audio</summary><div class="dj-tools"><label>Music <input id="dvsMusicFile" type="file" accept="audio/*"></label><small id="dvsMusicName"></small>${button('dvsMusicRemove','Remove music')}${inputRange('dvsVoiceVol','Original audio %',0,100,100)}${inputRange('dvsMusicVol','Music volume %',0,100,65)}<label><input id="dvsAudioLoop" type="checkbox"> Loop music</label></div></details>
- <div class="panel dj-tools"><h3>💾 Save / Export</h3><label>Resolution (long edge) <select id="dvsRes"><option value="480">480</option><option value="720">720</option><option value="1080">1080</option></select></label><small>${tr('Max. 90 seconden per export. Bij AI start met 480p en 5–10 seconden. MP4 als je toestel dit ondersteunt, anders WebM.','Max. 90 seconds per export. With AI start at 480p and 5–10 seconds. MP4 if supported, otherwise WebM.')}</small>${button('dvsRender','▶ Render video')}<progress id="dvsProgress" value="0" max="100" hidden></progress><button id="dvsCancel" type="button" hidden>Cancel render</button><button id="dvsSaveRender" type="button" hidden>💾 Save video to Downloads</button><div class="dvs-row">${button('dvsSaveProject','Save project')}</div><select id="dvsProjects"></select><div class="dvs-row">${button('dvsLoadProject','Open project')}${button('dvsDeleteProject','Delete project')}</div><small>${tr('Projecten en bronbestanden blijven lokaal in de app. Een gerenderde video is een apart bestand.','Projects and source files stay local in the app. A rendered video is a separate file.')}</small></div>`;
+ <div class="panel dj-tools"><h3>💾 Save / Export</h3><label>Resolution (long edge) <select id="dvsRes"><option value="480">480</option><option value="720">720</option><option value="1080">1080</option></select></label><small>${tr('Max. 90 seconden per export. Bij AI start met 480p en 5–10 seconden. MP4 als je toestel dit ondersteunt, anders WebM.','Max. 90 seconds per export. With AI start at 480p and 5–10 seconds. MP4 if supported, otherwise WebM.')}</small>${button('dvsRender','▶ Render video')}<progress id="dvsProgress" value="0" max="100" hidden></progress><button id="dvsCancel" type="button" hidden>Cancel render</button><button id="dvsSaveRender" type="button" hidden>💾 Save video to Downloads</button><div class="dvs-row">${button('dvsSaveProject','Save project')}</div><select id="dvsProjects"></select><div class="dvs-row">${button('dvsLoadProject','Open project')}${button('dvsDeleteProject','Delete project')}</div><small>${tr('Projecten en bronbestanden blijven lokaal in de app. Een gerenderde video is een apart bestand.','Projects and source files stay local in the app. A rendered video is a separate file.')}</small></div>
+ <div id="dvsLiveModal" role="dialog" aria-modal="true" aria-label="Live Clone Recording" hidden><div class="dvs-live-body"><h2>🔴 Live Clone Recording</h2><p id="dvsLiveStatus" role="status"></p><div class="dvs-live-stage"><canvas id="dvsLiveReference" aria-label="Existing video"></canvas><video id="dvsLiveCamera" autoplay muted playsinline aria-label="Camera preview"></video></div><p id="dvsLiveTime"></p><label>Camera <select id="dvsLiveFacing"><option value="user">Front</option><option value="environment">Back</option></select></label><div class="dvs-row"><label><input id="dvsLiveMic" type="checkbox" checked> Microphone</label><label><input id="dvsLiveMute" type="checkbox" checked> Mute preview</label></div><label>Start <select id="dvsLiveStartAt"></select></label><small>${tr('Mute preview stopt alleen het afspeelgeluid; je microfoon blijft opnemen. Gebruik een hoofdtelefoon als je het voorbeeld wilt horen.','Mute preview silences playback only; the microphone continues recording. Use headphones to hear the reference.')}</small><div class="dvs-row">${button('dvsLiveOpenCam','Open camera')}${button('dvsLiveRecord','🔴 Record (3…2…1)')}${button('dvsLiveStop','■ Stop & Add')}${button('dvsLiveCancel','Cancel')}</div></div></div>`;
  canvasEl=$('dvsCanvas');media=mediaElement('video');bgEl=mediaElement('video');bgEl.muted=true;bgEl.loop=true;musicEl=mediaElement('audio');root.append(media,bgEl);musicEl.loop=true;attachCanvas();listUI().catch(e=>status(e.message));
  on('dvsFiles',()=>importStatus(tr('Kies een video op je telefoon…','Choose a video on your phone…')),'click');
  on('dvsFiles',()=>importStatus(tr('Geen bestand geselecteerd.','No file selected.')),'cancel');
  on('dvsFiles',async e=>{const el=e.target,f=Array.from(el.files||[]);el.disabled=true;try{await addClips(f)}catch(err){importStatus(tr('Video openen mislukt: ','Video import failed: ')+(err?.message||err));console.warn(err)}finally{el.value='';el.disabled=false}},'change');
+ on('dvsLiveOpen',openLive);on('dvsLiveOpenCam',openLiveCamera);on('dvsLiveRecord',async()=>{try{await startLive()}catch(e){if(liveTake){liveMessage(e.message||e);liveControls(liveTake)}}});on('dvsLiveStop',stopLive);on('dvsLiveCancel',()=>{if(liveTake)closeLive(liveTake,true)});
+ on('dvsLiveMute',()=>{if(liveTake){liveTake.mute=$('dvsLiveMute').checked;setMonitor()}},'change');
+ for(const k of ['dvsLiveFacing','dvsLiveMic'])on(k,()=>{if(liveTake){releaseCamera(liveTake);liveTake.state='idle';liveControls(liveTake);liveMessage(tr('Open de camera opnieuw.','Open the camera again.'))}},'change');
+ on('dvsCloneAudio',()=>{const c=selectedClone();if(c){c.audio=clamp(+$('dvsCloneAudio').value/100,0,1);cloneGain(c,cloneMedia.get(c.id))}},'input');on('dvsCloneAudio',persist,'change');
  on('dvsCloneFile',async e=>{const el=e.target,f=el.files?.[0];if(!f)return;el.disabled=true;try{await addClone(f)}catch(err){cloneStatus(tr('Clone laden mislukt: ','Clone import failed: ')+(err?.message||err));console.warn(err)}finally{el.value='';el.disabled=false}},'change');
  on('dvsCloneList',()=>{cloneSelected=$('dvsCloneList').value;refreshClones()},'change');
  on('dvsCloneAuto',()=>{pushUndo();autoZones();refreshClones();paint();persist()});
@@ -1604,9 +1693,23 @@ function mountUI(root){
  on('dvsLoadProject',async()=>{let k=$('dvsProjects').value;if(!k||!confirm(tr('Opgeslagen project openen?','Open saved project?')))return;let p=await dbGet(k);if(p){pushUndo();await openProject(p)}});on('dvsDeleteProject',async()=>{let k=$('dvsProjects').value;if(k&&confirm(tr('Opgeslagen project verwijderen?','Delete saved project?'))){await dbDel(k);await listUI()}});
 }
 async function mount(root){const stamp=++mountId;try{if(!loaded){loading=loading||dbGet('draft');const d=await loading;if(d&&Array.isArray(d.clips)&&d.assets)project=migrateClones(d);loaded=true}if(stamp!==mountId||!root.isConnected)return;mountUI(root);refresh();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refresh();if(lastBlob)$('dvsSaveRender').hidden=false}catch(e){loading=null;if(stamp!==mountId||!root.isConnected)return;if(!$('dvsStatus'))root.textContent=tr('Laden mislukt: ','Load failed: ')+e.message;else status(tr('Laden mislukt: ','Load failed: ')+e.message)}}
-function unmount(){mountId++;cancelled=true;pause();clearCloneMedia();if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};if(recStream)for(const a of recStream.getVideoTracks())a.stop();recording=null;recStream=null;if(ac){ac.close().catch(()=>{});ac=null;voiceGain=musicGain=monitor=destination=null}for(const e of [media,bgEl,musicEl]){if(e){e.removeAttribute('src');e.load()}}revokeAll();media=canvasEl=musicEl=bgEl=bgImage=null;active=-1;bgKey=musicKey=null;segFrame=null;maskCacheVersion=-1;exporting=false;playing=false;drag=null}
+function unmount(){if(liveTake)closeLive(liveTake,true);mountId++;cancelled=true;pause();clearCloneMedia();if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};if(recStream)for(const a of recStream.getVideoTracks())a.stop();recording=null;recStream=null;if(ac){ac.close().catch(()=>{});ac=null;voiceGain=musicGain=monitor=destination=null}for(const e of [media,bgEl,musicEl]){if(e){e.removeAttribute('src');e.load()}}revokeAll();media=canvasEl=musicEl=bgEl=bgImage=null;active=-1;bgKey=musicKey=null;segFrame=null;maskCacheVersion=-1;exporting=false;playing=false;drag=null}
 const old=render;
 render=function(){const root=$('dvsRoot');if(page==='divinevideo'&&root?.isConnected)return;if(root)unmount();old();if(page==='divinevideo'){v.innerHTML='<div id="dvsRoot" class="dlc-creative" translate="no"></div>';mount($('dvsRoot'))}};
 })();
 
 </script>
+
+<style id="dlc-live-clone-css">
+#dvsLiveModal[hidden],#dvsLiveModal [hidden]{display:none!important}
+#dvsLiveModal{position:fixed;inset:0;z-index:9999;background:#17121cfa;color:#ffe8b1!important;overflow:auto;overscroll-behavior:contain;padding:12px;box-sizing:border-box;touch-action:pan-y}
+#dvsLiveModal .dvs-live-body{max-width:620px;margin:auto;padding-bottom:24px;color:#ffe8b1!important}
+#dvsLiveModal .dvs-live-stage{position:relative;display:grid;place-items:center;min-height:180px;background:#070509;border:1px solid #e7b66a;border-radius:12px;overflow:hidden}
+#dvsLiveReference{width:auto;height:auto;max-height:43dvh;max-width:100%;display:block}
+#dvsLiveCamera{position:absolute;right:5px;bottom:5px;width:min(34%,135px);height:auto;max-height:40%;object-fit:contain;background:#111;border:2px solid #ffd478;border-radius:9px}
+#dvsLiveModal p,#dvsLiveModal small,#dvsLiveModal h2,#dvsLiveModal label{color:#ffe8b1!important;text-shadow:none!important;-webkit-text-fill-color:initial!important}
+#dvsLiveModal select,#dvsLiveModal input{color:inherit}
+#dvsLiveModal h2{margin:0 0 6px}
+#dvsLiveStatus{margin:4px 0;min-height:1.6em;font-weight:700}
+#dvsLiveModal button{min-height:44px}
+</style>
