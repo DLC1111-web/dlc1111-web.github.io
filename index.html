@@ -1311,7 +1311,7 @@ html body main #view#view #djEditor{position:relative}
 'use strict';
 const $=id=>document.getElementById(id), tr=(nl,en)=>t(nl,en), clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), id=()=>Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,11), num=(x,d=0)=>Number.isFinite(Number(x))?Number(x):d;
 const MAX_INPUT=250*1024*1024,MAX_EXPORT=90;
-const blank=()=>({title:'Divine video',assets:{},clips:[],bg:null,bgColor:'#0e1020',music:null,musicVol:.65,voiceVol:1,speed:1,loopMusic:true,fx:{ai:false,x:.5,y:.5,scale:1,angle:0,opacity:1,brightness:100,contrast:100,saturation:100,mirror:1},mask:{base:'show',strokes:[]},texts:[],resolution:720});
+const blank=()=>({title:'Divine video',assets:{},clips:[],bg:null,bgColor:'#0e1020',music:null,musicVol:.65,voiceVol:1,speed:1,loopMusic:true,fx:{ai:false,x:.5,y:.5,scale:1,angle:0,opacity:1,brightness:100,contrast:100,saturation:100,mirror:1},mask:{base:'show',strokes:[]},texts:[],clones:[],cloneAuto:true,resolution:720});
 let project=blank(), loaded=false, loading=null, media=null, canvasEl=null, musicEl=null,bgEl=null,bgImage=null,urls=new Map(),active=-1,head=0,playing=false,exporting=false,cancelled=false,run=0,mountId=0,timer=null,transfer=null,lastBlob=null,recording=null,recStream=null,ac=null,voiceGain=null,musicGain=null,monitor=null,destination=null,activeText=null,mode='move',target='video',brush=34,drag=null,undo=[],redo=[],dbP,savePromise=Promise.resolve(),saveVersion=0,segmenter=null,segLoading=null,segChain=Promise.resolve(),segFrame=null,maskCache=null,maskVersion=0,maskCacheVersion=-1,rafWork=null,bgKey=null,musicKey=null,lastError='';
 const preview=document.createElement('canvas'), fg=document.createElement('canvas'), aiInput=document.createElement('canvas'), maskCanvas=document.createElement('canvas');
 const status=s=>{lastError=s;if($('dvsStatus'))$('dvsStatus').textContent=s};
@@ -1324,7 +1324,7 @@ function splitAt(p,output){let at=where(output,p);if(!at)return false;const c=p.
 function trimClip(p,i,start,end){const c=p.clips[i],asset=c&&p.assets[c.asset];if(!asset)return false;start=clamp(start,0,asset.duration);end=clamp(end,0,asset.duration);if(end-start<.12)return false;c.start=start;c.end=end;return true}
 function mimeChoice(support){return ['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(support)||''}
 function safeName(s){return String(s||'DLC1111-video').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,90)||'DLC1111-video'}
-window.DLCVideoLogic={duration,timeline,where,splitAt,trimClip,mimeChoice};
+window.DLCVideoLogic={duration,timeline,where,splitAt,trimClip,mimeChoice,cloneTime,autoZones};
 function db(){return dbP||(dbP=new Promise((res,rej)=>{const r=indexedDB.open('DLC1111VideoStudio',1);r.onupgradeneeded=()=>r.result.createObjectStore('projects');r.onsuccess=()=>res(r.result);r.onerror=()=>{dbP=null;rej(r.error)}}))}
 async function dbGet(k){let d=await db();return new Promise((res,rej)=>{const r=d.transaction('projects').objectStore('projects').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function dbPut(k,value){let d=await db();return new Promise((res,rej)=>{const tx=d.transaction('projects','readwrite');tx.objectStore('projects').put(value,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Storage aborted'))})}
@@ -1332,7 +1332,7 @@ async function dbDel(k){let d=await db();return new Promise((res,rej)=>{const tx
 async function listProjects(){let d=await db();return new Promise((res,rej)=>{const r=d.transaction('projects').objectStore('projects').getAllKeys();r.onsuccess=()=>res(r.result.filter(k=>typeof k==='string'&&k.startsWith('named:')));r.onerror=()=>rej(r.error)})}
 function snapshot(){return structuredClone(project)}
 function pushUndo(){undo.push(snapshot());if(undo.length>14)undo.shift();redo=[]}
-function pruneAssets(){const ids=new Set(project.clips.map(c=>c.asset));if(project.bg)ids.add(project.bg);if(project.music)ids.add(project.music);for(const k of Object.keys(project.assets))if(!ids.has(k))delete project.assets[k]}
+function pruneAssets(){const ids=new Set(project.clips.map(c=>c.asset));if(project.bg)ids.add(project.bg);if(project.music)ids.add(project.music);for(const c of cloneList())ids.add(c.asset);for(const k of Object.keys(project.assets))if(!ids.has(k))delete project.assets[k]}
 function persist(){const v=++saveVersion;const copy=snapshot();savePromise=savePromise.catch(()=>{}).then(()=>{if(v!==saveVersion)return;return dbPut('draft',copy)}).then(()=>{if(v===saveVersion&&!exporting&&!playing)status(tr('Concept lokaal opgeslagen ✓','Draft saved locally ✓'))}).catch(e=>status(tr('Opslaan mislukt: ','Storage failed: ')+e.message));return savePromise}
 function action(fn){return async e=>{try{await fn(e)}catch(err){if(err?.name==='AbortError')status(tr('Geannuleerd.','Cancelled.'));else status(tr('Mislukt: ','Failed: ')+(err?.message||err));console.warn(err)}}}
 function getUrl(asset){let a=project.assets[asset];if(!a)return '';if(!urls.has(asset))urls.set(asset,URL.createObjectURL(a.blob));return urls.get(asset)}
@@ -1351,11 +1351,97 @@ async function inspectFile(f,type){if(!f||f.size===0||f.size>MAX_INPUT)throw Err
  else{el=mediaElement(type);el.muted=true;el.preload='metadata';el.className='dvs-media';($('dvsRoot')||document.body).append(el);el.src=url;el.load();await waitEvent(el,['loadedmetadata','durationchange','loadeddata','canplay'],25000,()=>el.readyState>=1&&Number.isFinite(el.duration)&&el.duration>0&&(type!=='video'||el.videoWidth>0));a.duration=el.duration;if(type==='video'){a.w=el.videoWidth;a.h=el.videoHeight;if(!a.w||!a.h)throw Error('Video track missing')}}
  return a}finally{if(el){el.pause();el.removeAttribute('src');el.load();el.remove()}URL.revokeObjectURL(url)}
 }
+const MAX_CLONES=4;
+let cloneSelected=null,cloneMedia=new Map(),cloneBusy=false,segTarget=null,cloneFrameIndex=0;
+function cloneList(p=project){return Array.isArray(p.clones)?p.clones:[]}
+function migrateClones(p){if(!Array.isArray(p.clones))p.clones=[];if(typeof p.cloneAuto!=='boolean')p.cloneAuto=true;return p}
+function cloneStatus(message){if($('dvsCloneStatus'))$('dvsCloneStatus').textContent=message;status(message)}
+function selectedClone(){return cloneList().find(c=>c.id===cloneSelected)}
+function autoZones(p=project){const scenes=cloneList(p).filter(c=>c.mode==='scene'),n=scenes.length+1;scenes.forEach((c,i)=>{c.left=(i+1)/n;c.right=(i+2)/n;c.top=0;c.bottom=1});p.cloneAuto=true}
+function cloneTime(c,at,speed=project.speed){const local=c.from+Math.max(0,at-c.start)*speed,last=Math.max(c.from,c.to-.045);return {visible:at+0.001>=c.start,play:at+0.001>=c.start&&local<last,time:clamp(local,c.from,last)}}
+function disposeClone(o){if(!o)return;o.el.pause();o.el.removeAttribute('src');o.el.load();o.el.remove()}
+function clearCloneMedia(){for(const o of cloneMedia.values())disposeClone(o);cloneMedia.clear()}
+async function setupClones(token=run){
+ const desired=new Set(cloneList().map(c=>c.id));for(const [k,o] of cloneMedia)if(!desired.has(k)||o.asset!==cloneList().find(c=>c.id===k)?.asset){disposeClone(o);cloneMedia.delete(k)}
+ for(const c of cloneList()){
+  if(token!==run||!connected())throw new DOMException('Changed','AbortError');
+  if(!project.assets[c.asset])throw Error('Clone video missing');
+  let o=cloneMedia.get(c.id);
+  if(!o){const el=mediaElement('video');el.muted=true;el.defaultMuted=true;el.preload='auto';el.loop=false;const cut=document.createElement('canvas');o={asset:c.asset,el,cut,hasCut:false,pending:null};cloneMedia.set(c.id,o);$('dvsRoot').append(el);el.src=getUrl(c.asset);el.load()}
+  if(o.el.readyState<2)await waitEvent(o.el,['loadedmetadata','loadeddata','canplay'],25000,()=>o.el.readyState>=2&&o.el.videoWidth>0)
+ }
+ if(token!==run||!connected())throw new DOMException('Changed','AbortError')
+}
+function stopClones(){for(const o of cloneMedia.values())o.el.pause()}
+async function syncClones(at,play,hard=false,token=run){
+ if(!cloneList().length)return;
+ const tasks=[];
+ for(const c of cloneList()){const o=cloneMedia.get(c.id);if(!o)continue;const el=o.el,tm=cloneTime(c,at);
+ if(!tm.visible){el.pause();continue}
+ el.playbackRate=project.speed;
+ const diff=Math.abs(el.currentTime-tm.time);
+ if(hard){el.pause();if(diff>.025){el.currentTime=tm.time;const ready=waitEvent(el,['seeked','loadeddata','canplay'],12000,()=>!el.seeking&&el.readyState>=2&&Math.abs(el.currentTime-tm.time)<.15);tasks.push(ready)}o.hasCut=false}
+ else if(diff>.22&&!el.seeking){try{el.currentTime=tm.time}catch(_){}}
+ if(!play||!tm.play){el.pause();continue}
+ if(el.paused&&!o.pending){
+  let promise;try{promise=Promise.resolve(el.play())}catch(e){promise=Promise.reject(e)}
+  o.pending=promise.then(()=>{if(token!==run||!connected()||(!playing&&!hard))el.pause()}).catch(e=>{if(token===run&&connected())throw Error('Clone playback failed: '+(e.message||e))}).finally(()=>{o.pending=null});
+  tasks.push(o.pending)
+ }
+ }
+ await Promise.all(tasks)
+}
+function cloneCoverRect(src,w,h){const iw=src.videoWidth||src.width,ih=src.videoHeight||src.height;const k=Math.max(w/iw,h/ih);return {x:(w-iw*k)/2,y:(h-ih*k)/2,w:iw*k,h:ih*k}}
+function drawClones(ctx,w,h,at){
+ if(!project.clips.length)return;
+ for(const c of cloneList()){const o=cloneMedia.get(c.id);if(!o||o.el.readyState<2||!cloneTime(c,at).visible)continue;
+ const src=c.ai?(o.hasCut?o.cut:null):o.el;if(!src)continue;
+ ctx.save();ctx.globalAlpha=c.opacity;
+ if(c.mode==='scene'){
+  // Keep the original camera framing; reveal only the selected rectangle.
+  ctx.beginPath();ctx.rect(c.left*w,c.top*h,(c.right-c.left)*w,(c.bottom-c.top)*h);ctx.clip();
+  const r=cloneCoverRect(src,w,h);ctx.drawImage(src,r.x,r.y,r.w,r.h)
+ }else{
+  const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,ar=sw/sh,bw=ar>=w/h?w:h*ar,bh=ar>=w/h?w/ar:h;
+  // Crop within the moving source, rather than cutting a fixed hole in the output.
+  const dx=bw*c.scale,dy=bh*c.scale;
+  ctx.translate(c.x*w,c.y*h);ctx.rotate(c.angle*Math.PI/180);ctx.scale(c.mirror,1);
+  ctx.beginPath();ctx.rect((c.left-.5)*dx,(c.top-.5)*dy,(c.right-c.left)*dx,(c.bottom-c.top)*dy);ctx.clip();
+  ctx.drawImage(src,-dx/2,-dy/2,dx,dy)
+ }
+ ctx.restore()
+ }
+}
+function refreshClones(){
+ const sel=$('dvsCloneList');if(!sel)return;const list=cloneList();if(!list.some(c=>c.id===cloneSelected))cloneSelected=list.at(-1)?.id||null;
+ sel.replaceChildren();if(!list.length)sel.add(new Option(tr('Geen extra video','No extra video'),''));
+ for(let i=0;i<list.length;i++){const c=list[i];sel.add(new Option('Clone '+(i+2)+' · '+(project.assets[c.asset]?.name||'Video'),c.id))}sel.value=cloneSelected||'';
+ const c=selectedClone();$('dvsCloneControls').hidden=!c;$('dvsCloneCount').textContent=(project.clips.length?1:0)+list.length+' / '+(MAX_CLONES+1)+' '+tr('videolagen','video layers');
+ if(!c)return;
+ for(const [k,v] of [['dvsCloneMode',c.mode],['dvsCloneL',c.left*100],['dvsCloneR',c.right*100],['dvsCloneT',c.top*100],['dvsCloneB',c.bottom*100],['dvsCloneX',c.x*100],['dvsCloneY',c.y*100],['dvsCloneScale',c.scale*100],['dvsCloneAngle',c.angle],['dvsCloneOpacity',c.opacity*100],['dvsCloneStart',c.start],['dvsCloneFrom',c.from],['dvsCloneTo',c.to]])$(k).value=v;
+ $('dvsCloneAI').checked=c.ai;$('dvsCloneFreeControls').hidden=c.mode!=='free';
+}
+async function addClone(file){
+ if(cloneBusy||!file)return;if(!project.clips.length)throw Error(tr('Voeg eerst je hoofdvideo toe.','Add the main video first.'));if(cloneList().length>=MAX_CLONES)throw Error(tr('Maximaal vier extra videolagen.','Maximum four extra video layers.'));
+ const total=Object.values(project.assets).reduce((s,a)=>s+a.blob.size,0)+file.size;if(total>MAX_INPUT)throw Error('Project source limit: 250 MB');
+ pause();cloneBusy=true;const stamp=mountId;try{
+ cloneStatus(tr('Clone video lezen…','Reading clone video…')+' '+file.name);
+ const a=await inspectFile(file,'video');if(stamp!==mountId||!connected())return;
+ pushUndo();migrateClones(project);project.assets[a.id]=a;const c={id:id(),asset:a.id,mode:'scene',ai:false,from:0,to:a.duration,start:0,left:.5,right:1,top:0,bottom:1,x:.75,y:.5,scale:.7,angle:0,opacity:1,mirror:1};
+ project.clones.push(c);cloneSelected=c.id;if(project.cloneAuto)autoZones();refreshClones();await seek(head);await persist();cloneStatus(tr('Clone toegevoegd ✓','Clone added ✓')+' '+a.name);
+ }finally{cloneBusy=false}
+}
+function cloneInput(key,field,scale=1){
+ const el=$(key);if(!el)return;let recorded=false;
+ el.addEventListener('input',()=>{const c=selectedClone();if(!c||exporting)return;if(!recorded){pushUndo();recorded=true}if(field==='left'||field==='right'||field==='top'||field==='bottom')project.cloneAuto=false;let value=+el.value/scale;if(field==='left')value=Math.min(value,c.right-.01);if(field==='right')value=Math.max(value,c.left+.01);if(field==='top')value=Math.min(value,c.bottom-.01);if(field==='bottom')value=Math.max(value,c.top+.01);c[field]=value;el.value=value*scale;paint()});
+ el.addEventListener('change',()=>{recorded=false;persist()})
+}
+
 function mainAsset(){return project.assets[project.clips[active]?.asset]}
 function aspect(){const a=project.assets[project.clips[0]?.asset];return a?.w&&a?.h?a.w/a.h:9/16}
 function canvasSize(){let ar=clamp(aspect(),.25,4),max=Number(project.resolution)||720;let w=ar>=1?max:max*ar,h=ar>=1?max/ar:max;return {w:Math.max(2,Math.round(w/2)*2),h:Math.max(2,Math.round(h/2)*2)}}
 function setCanvas(){if(!canvasEl)return;const {w,h}=canvasSize();if(canvasEl.width!==w||canvasEl.height!==h){canvasEl.width=w;canvasEl.height=h;segFrame=null}canvasEl.style.width='min(100%, '+(60*w/h)+'dvh)';canvasEl.style.height='auto'}
-function stopElements(){for(const el of [media,bgEl,musicEl])el?.pause()}
+function stopElements(){for(const el of [media,bgEl,musicEl])el?.pause();stopClones()}
 function pause(){playing=false;run++;stopElements();updateTime();if($('dvsPlay'))$('dvsPlay').textContent='▶ Play'}
 async function primeAudio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('AudioContext unavailable');ac=new C();destination=ac.createMediaStreamDestination();voiceGain=ac.createGain();musicGain=ac.createGain();monitor=ac.createGain();const voice=ac.createMediaElementSource(media),music=ac.createMediaElementSource(musicEl);voice.connect(voiceGain);music.connect(musicGain);for(const g of [voiceGain,musicGain]){g.connect(destination);g.connect(monitor)}monitor.connect(ac.destination);media.volume=1;musicEl.volume=1}await ac.resume();voiceGain.gain.value=project.voiceVol;musicGain.gain.value=project.musicVol;monitor.gain.value=exporting?0:1}
 function volumes(){if(voiceGain)voiceGain.gain.value=project.voiceVol;else if(media)media.volume=project.voiceVol;if(musicGain)musicGain.gain.value=project.musicVol;else if(musicEl)musicEl.volume=project.musicVol}
@@ -1377,11 +1463,16 @@ async function initAI(){
  if(!window.SelfieSegmentation){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=AI_BASE+'selfie_segmentation.js';sc.crossOrigin='anonymous';let tm=setTimeout(()=>{sc.remove();rej(Error('AI script timed out'))},45000);sc.onload=()=>{clearTimeout(tm);res()};sc.onerror=()=>{clearTimeout(tm);sc.remove();rej(Error('AI model could not load'))};document.head.append(sc)})}
  if(typeof window.SelfieSegmentation!=='function')throw Error('AI library unavailable');
  const ai=new window.SelfieSegmentation({locateFile:f=>AI_BASE+f});ai.setOptions({modelSelection:1,selfieMode:false});
- ai.onResults(result=>{const w=aiInput.width,h=aiInput.height;preview.width=w;preview.height=h;const c=preview.getContext('2d');c.clearRect(0,0,w,h);c.drawImage(result.segmentationMask,0,0,w,h);c.globalCompositeOperation='source-in';c.drawImage(result.image,0,0,w,h);c.globalCompositeOperation='source-over';segFrame=preview});
+ ai.onResults(result=>{const w=aiInput.width,h=aiInput.height;const dest=segTarget||preview;dest.width=w;dest.height=h;const c=dest.getContext('2d');c.clearRect(0,0,w,h);c.drawImage(result.segmentationMask,0,0,w,h);c.globalCompositeOperation='source-in';c.drawImage(result.image,0,0,w,h);c.globalCompositeOperation='source-over'});
  try{await ai.initialize()}catch(e){try{await ai.close()}catch(_){}throw e}segmenter=ai;return ai})();
  try{return await segLoading}finally{segLoading=null}
 }
-function segmentFrame(){const m=media,token=run;const work=segChain.catch(()=>{}).then(async()=>{if(token!==run||!m||m!==media||m.readyState<2||!project.fx.ai)return;const ai=await initAI();if(token!==run||m!==media)return;const s=Math.min(1,640/Math.max(m.videoWidth,m.videoHeight));aiInput.width=Math.max(2,Math.round(m.videoWidth*s));aiInput.height=Math.max(2,Math.round(m.videoHeight*s));aiInput.getContext('2d').drawImage(m,0,0,aiInput.width,aiInput.height);await ai.send({image:aiInput});if(token!==run)segFrame=null});segChain=work;return work}
+function segmentFor(m,dest,token=run){
+ const work=segChain.catch(()=>{}).then(async()=>{if(token!==run||!m||m.readyState<2)return false;const ai=await initAI();if(token!==run)return false;const size=cloneList().some(c=>c.ai)?384:640,scale=Math.min(1,size/Math.max(m.videoWidth,m.videoHeight));aiInput.width=Math.max(2,Math.round(m.videoWidth*scale));aiInput.height=Math.max(2,Math.round(m.videoHeight*scale));aiInput.getContext('2d').drawImage(m,0,0,aiInput.width,aiInput.height);segTarget=dest;try{await ai.send({image:aiInput});return token===run}finally{segTarget=null}});segChain=work;return work
+}
+async function segmentFrame(){if(await segmentFor(media,preview))segFrame=preview}
+async function segmentCloneFrame(){const choices=[];if(project.fx.ai&&media.readyState>=2)choices.push({run:segmentFrame});for(const c of cloneList()){const o=cloneMedia.get(c.id);if(c.ai&&o&&o.el.readyState>=2&&cloneTime(c,head).visible)choices.push({run:async()=>{if(await segmentFor(o.el,o.cut))o.hasCut=true}})}if(!choices.length)return; if(playing&&choices.length>1){await choices[cloneFrameIndex++%choices.length].run()}else for(const c of choices)await c.run()}
+
 function fgGeometry(w,h){let a=mainAsset()||project.assets[project.clips[0]?.asset];const ar=a?.w&&a?.h?a.w/a.h:w/h,bw=ar>=w/h?w:h*ar,bh=ar>=w/h?w/ar:h;return {cx:project.fx.x*w,cy:project.fx.y*h,w:bw*project.fx.scale,h:bh*project.fx.scale,angle:project.fx.angle*Math.PI/180}}
 function localPoint(p){const G=fgGeometry(canvasEl.width,canvasEl.height),dx=p.x-G.cx,dy=p.y-G.cy,c=Math.cos(G.angle),s=Math.sin(G.angle);return {x:((dx*c+dy*s)/G.w)*project.fx.mirror+.5,y:(-dx*s+dy*c)/G.h+.5}}
 function makeMask(w,h){if(maskCacheVersion===maskVersion&&maskCanvas.width===w&&maskCanvas.height===h)return maskCanvas;maskCacheVersion=maskVersion;maskCanvas.width=w;maskCanvas.height=h;const x=maskCanvas.getContext('2d');if(project.mask.base==='show'){x.fillStyle='white';x.fillRect(0,0,w,h)}
@@ -1391,21 +1482,22 @@ function paint(){
  if(bgImage?.complete&&bgImage.naturalWidth)cover(x,bgImage,w,h);else if(project.bg&&bgEl.readyState>=2&&bgEl.videoWidth)cover(x,bgEl,w,h);
  if(media?.readyState>=2&&project.clips.length){let src=project.fx.ai?segFrame:media;if(src){const sw=src.videoWidth||src.width,sh=src.videoHeight||src.height,ratio=Math.min(1,960/Math.max(sw,sh));const fw=Math.max(2,Math.round(sw*ratio)),fh=Math.max(2,Math.round(sh*ratio));if(fg.width!==fw)fg.width=fw;if(fg.height!==fh)fg.height=fh;const g=fg.getContext('2d');g.clearRect(0,0,fw,fh);g.drawImage(src,0,0,fw,fh);if(project.mask.base==='hide'||project.mask.strokes.length){g.globalCompositeOperation='destination-in';g.drawImage(makeMask(fw,fh),0,0);g.globalCompositeOperation='source-over'}
  const r=fgGeometry(w,h),f=project.fx;x.save();x.translate(r.cx,r.cy);x.rotate(r.angle);x.scale(f.mirror,1);x.globalAlpha=f.opacity;x.filter='brightness('+f.brightness+'%) contrast('+f.contrast+'%) saturate('+f.saturation+'%)';x.drawImage(fg,-r.w/2,-r.h/2,r.w,r.h);x.restore()}}
+ drawClones(x,w,h,head);
  for(const a of project.texts){if(head+0.03<a.start||head>a.end+.03)continue;const script=a.script,txt=script==='normal'?a.text:window.DLCStudioLanguage.encode(a.text,script),font=script==='next'?'DivineNext':script==='celestial'?'Celestial':a.font;const size=Math.max(10,w*a.size/100),cx=a.x*w,cy=a.y*h;const lines=String(txt).split('\n');x.save();x.font='bold '+size+'px "'+font+'"';x.textBaseline='middle';x.textAlign='center';if(a.mix){const p=x.createLinearGradient(cx-w*.4,0,cx+w*.4,0);p.addColorStop(0,a.color);p.addColorStop(.5,a.color2);p.addColorStop(1,a.color3);x.fillStyle=p}else x.fillStyle=a.color;x.shadowColor='rgba(0,0,0,.65)';x.shadowBlur=3;lines.forEach((v,i)=>x.fillText(v,cx,cy+(i-(lines.length-1)/2)*size*1.18,w*.94));x.restore()}
  x.restore()
 }
-async function drawFrame(){if(project.fx.ai&&media.readyState>=2)await segmentFrame();paint()}
+async function drawFrame(){if(project.fx.ai||cloneList().some(c=>c.ai))await segmentCloneFrame();paint()}
 function updateTime(){const s=$('dvsTime'),seek=$('dvsSeek');if(s)s.textContent=fmt(head)+' / '+fmt(duration());if(seek){seek.max=Math.max(.001,duration());seek.value=head}if($('dvsProgress')&&exporting)$('dvsProgress').value=duration()?100*head/duration():0}
-async function seek(at){pause();const w=where(at);if(!w){head=0;paint();updateTime();return}const token=run;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setAuxTime(head,false);await drawFrame();updateTime();syncTimeline()}
+async function seek(at){pause();const w=where(at);if(!w){head=0;paint();updateTime();return}const token=run;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setupClones(token);await setAuxTime(head,false);await syncClones(head,false,true,token);await drawFrame();updateTime();syncTimeline()}
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
 async function playback(token,{from=0,record=false}={}){
- let w=where(from);if(!w)return;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setAuxTime(head,false);await drawFrame();
- if(token!==run||!connected())throw new DOMException('Cancelled','AbortError');if(record)recording.start(500);await media.play();if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}await setAuxTime(head,true);if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}playing=true;if($('dvsPlay'))$('dvsPlay').textContent='⏸ Pause';
+ let w=where(from);if(!w)return;head=w.out;await loadClip(w.i,w.local,token);await setupBackground();await setupMusic();await setupClones(token);await setAuxTime(head,false);await syncClones(head,false,true,token);await drawFrame();
+ if(token!==run||!connected())throw new DOMException('Cancelled','AbortError');if(record)recording.start(500);await media.play();if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}await setAuxTime(head,true);if(token!==run||!connected()){stopElements();throw new DOMException('Cancelled','AbortError')}playing=true;await syncClones(head,true,false,token);if($('dvsPlay'))$('dvsPlay').textContent='⏸ Pause';
  while(token===run&&connected()&&!cancelled&&playing){const a=timeline()[active];if(!a)break;head=clamp(a.start+(media.currentTime-a.clip.start)/project.speed,a.start,a.end);
- await drawFrame();updateTime();if(token!==run||cancelled||!playing)break;
+ await syncClones(head,true,false,token);await drawFrame();updateTime();if(token!==run||cancelled||!playing)break;
  if(media.ended||media.currentTime>=a.clip.end-.025){head=a.end;media.pause();if(active+1>=project.clips.length){head=duration();paint();updateTime();break}
- if(record&&recording?.state==='recording')recording.pause();bgEl.pause();musicEl.pause();await loadClip(active+1,project.clips[active+1].start,token);await setAuxTime(head,false);await drawFrame();if(token!==run||cancelled)break;if(record&&recording?.state==='paused')recording.resume();await media.play();await setAuxTime(head,true);syncTimeline();
- }else await tick(project.fx.ai?35:18)
+ if(record&&recording?.state==='recording')recording.pause();bgEl.pause();musicEl.pause();stopClones();await loadClip(active+1,project.clips[active+1].start,token);await setAuxTime(head,false);await syncClones(head,false,true,token);await drawFrame();if(token!==run||cancelled)break;if(record&&recording?.state==='paused')recording.resume();await media.play();await setAuxTime(head,true);await syncClones(head,true,false,token);syncTimeline();
+ }else await tick((project.fx.ai||cloneList().some(c=>c.ai))?35:18)
  }
  if(token===run){playing=false;stopElements();if($('dvsPlay'))$('dvsPlay').textContent='▶ Play';updateTime()}
 }
@@ -1414,14 +1506,14 @@ function textLayer(){return project.texts.find(a=>a.id===activeText)}
 function syncTimeline(){const el=$('dvsTimeline');if(!el)return;el.replaceChildren();for(const a of timeline()){let b=document.createElement('button');b.type='button';b.textContent=(a.i+1)+'. '+(project.assets[a.clip.asset]?.name||'Clip').slice(0,24)+' · '+fmt(a.end-a.start);b.setAttribute('aria-pressed',String(a.i===active));b.onclick=action(()=>seek(a.start));el.append(b)}syncClipFields()}
 function syncClipFields(){const c=project.clips[active];if(!$('dvsTrimStart'))return;$('dvsTrimStart').value=c?c.start.toFixed(2):0;$('dvsTrimEnd').value=c?c.end.toFixed(2):0;$('dvsClipName').textContent=c?(project.assets[c.asset]?.name||'')+' · '+fmt(project.assets[c.asset].duration):tr('Geen clip','No clip')}
 function syncTexts(){const el=$('dvsTextList');if(!el)return;el.innerHTML=project.texts.map((a,i)=>'<option value="'+esc(a.id)+'" '+(activeText===a.id?'selected':'')+'>'+ (i+1)+'. '+esc(a.text.slice(0,30))+'</option>').join('');const a=textLayer();$('dvsTextControls').hidden=!a;if(!a)return;for(const [k,v] of [['dvsTextValue',a.text],['dvsFont',a.font],['dvsScript',a.script],['dvsTextSize',a.size],['dvsTextStart',a.start],['dvsTextEnd',a.end],['dvsColor1',a.color],['dvsColor2',a.color2],['dvsColor3',a.color3]])$(k).value=v;$('dvsGradient').checked=a.mix}
-function refresh(){if(!connected())return;const f=project.fx;$('dvsTitle').value=project.title;for(const [k,v] of [['dvsSpeed',project.speed],['dvsRes',project.resolution],['dvsBGColor',project.bgColor],['dvsOpacity',f.opacity*100],['dvsScale',f.scale*100],['dvsAngle',f.angle],['dvsBrightness',f.brightness],['dvsContrast',f.contrast],['dvsSaturation',f.saturation],['dvsVoiceVol',project.voiceVol*100],['dvsMusicVol',project.musicVol*100]])$(k).value=v;$('dvsAI').checked=f.ai;$('dvsAudioLoop').checked=project.loopMusic;$('dvsBgName').textContent=project.assets[project.bg]?.name||tr('Geen achtergrondbestand','No background file');$('dvsMusicName').textContent=project.assets[project.music]?.name||tr('Geen muziekbestand','No music file');$('dvsMode').value=mode;$('dvsTarget').value=target;$('dvsBrush').value=brush;syncTimeline();syncTexts();setCanvas();updateTime();paint()}
+function refresh(){if(!connected())return;const f=project.fx;$('dvsTitle').value=project.title;for(const [k,v] of [['dvsSpeed',project.speed],['dvsRes',project.resolution],['dvsBGColor',project.bgColor],['dvsOpacity',f.opacity*100],['dvsScale',f.scale*100],['dvsAngle',f.angle],['dvsBrightness',f.brightness],['dvsContrast',f.contrast],['dvsSaturation',f.saturation],['dvsVoiceVol',project.voiceVol*100],['dvsMusicVol',project.musicVol*100]])$(k).value=v;$('dvsAI').checked=f.ai;$('dvsAudioLoop').checked=project.loopMusic;$('dvsBgName').textContent=project.assets[project.bg]?.name||tr('Geen achtergrondbestand','No background file');$('dvsMusicName').textContent=project.assets[project.music]?.name||tr('Geen muziekbestand','No music file');$('dvsMode').value=mode;$('dvsTarget').value=target;$('dvsBrush').value=brush;syncTimeline();syncTexts();refreshClones();setCanvas();updateTime();paint()}
 function refreshMask(){maskVersion++;maskCacheVersion=-1;paint()}
 function edited(){refreshMask();persist()}
 function point(e){let r=canvasEl.getBoundingClientRect();return {x:(e.clientX-r.left)*canvasEl.width/r.width,y:(e.clientY-r.top)*canvasEl.height/r.height}}
 function attachCanvas(){const c=canvasEl;
- c.onpointerdown=e=>{if(exporting||e.button>0||!project.clips.length)return;const p=point(e);pushUndo();try{c.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){const a=target==='text'?textLayer():project.fx;if(!a)return;drag={pid:e.pointerId,kind:'move',obj:a,sx:p.x,sy:p.y,x:a.x,y:a.y}}else{if(project.mask.strokes.length>=500){status('Mask stroke limit');return}if(mode==='keep'&&project.mask.base!=='hide'){project.mask={base:'hide',strokes:[]}}let g=fgGeometry(c.width,c.height),q=localPoint(p),stroke={kind:mode==='erase'?'erase':'restore',radius:brush/Math.max(1,Math.min(g.w,g.h))/2,points:[q]};project.mask.strokes.push(stroke);drag={pid:e.pointerId,kind:'stroke',stroke};refreshMask()}e.preventDefault()};
+ c.onpointerdown=e=>{if(exporting||e.button>0||!project.clips.length)return;const p=point(e);pushUndo();try{c.setPointerCapture(e.pointerId)}catch(_){}if(mode==='move'){const a=target==='text'?textLayer():target==='clone'?selectedClone():project.fx;if(!a||target==='clone'&&a.mode!=='free')return;drag={pid:e.pointerId,kind:'move',obj:a,sx:p.x,sy:p.y,x:a.x,y:a.y}}else{if(project.mask.strokes.length>=500){status('Mask stroke limit');return}if(mode==='keep'&&project.mask.base!=='hide'){project.mask={base:'hide',strokes:[]}}let g=fgGeometry(c.width,c.height),q=localPoint(p),stroke={kind:mode==='erase'?'erase':'restore',radius:brush/Math.max(1,Math.min(g.w,g.h))/2,points:[q]};project.mask.strokes.push(stroke);drag={pid:e.pointerId,kind:'stroke',stroke};refreshMask()}e.preventDefault()};
  c.onpointermove=e=>{if(!drag||drag.pid!==e.pointerId)return;const p=point(e);if(drag.kind==='move'){drag.obj.x=clamp(drag.x+(p.x-drag.sx)/c.width,-1,2);drag.obj.y=clamp(drag.y+(p.y-drag.sy)/c.height,-1,2);paint()}else if(drag.stroke.points.length<2000){drag.stroke.points.push(localPoint(p));refreshMask()}e.preventDefault()};
- const finish=e=>{if(drag&&drag.pid===e.pointerId){drag=null;persist()}};c.onpointerup=finish;c.onpointercancel=finish;c.onlostpointercapture=finish
+ const finish=e=>{if(drag&&drag.pid===e.pointerId){drag=null;if(target==='clone')refreshClones();persist()}};c.onpointerup=finish;c.onpointercancel=finish;c.onlostpointercapture=finish
 }
 async function addClips(files){pause();if(!files.length){importStatus(tr('Geen video ontvangen. Kies een video uit Bestanden / Downloads.','No video received. Select a video from Files / Downloads.'));return}const stamp=mountId,add=[];let total=Object.values(project.assets).reduce((s,a)=>s+a.blob.size,0);for(const f of files){importStatus(tr('Video lezen: ','Reading video: ')+f.name+' ('+(f.size/1048576).toFixed(1)+' MB)');if(total+f.size>MAX_INPUT)throw Error(tr('Project maximaal 250 MB aan bronbestanden.','Project source limit: 250 MB.'));const a=await inspectFile(f,'video');total+=f.size;add.push(a)}if(stamp!==mountId||!connected())return;pushUndo();const start=duration();for(const a of add){project.assets[a.id]=a;project.clips.push({id:id(),asset:a.id,start:0,end:a.duration})}syncTimeline();importStatus(tr('Video toegevoegd. Eerste beeld laden…','Video added. Loading first frame…'));try{await seek(start);refresh();importStatus(tr('Video geladen ✓: ','Video loaded ✓: ')+add.map(a=>a.name).join(', '));persist()}catch(e){refresh();await persist();throw e}}
 async function replaceAsset(f,type,field){pause();if(!f)return;const stamp=mountId,a=await inspectFile(f,type);if(stamp!==mountId||!connected())return;let total=Object.values(project.assets).filter(x=>x.id!==project[field]).reduce((s,x)=>s+x.blob.size,0)+a.blob.size;if(total>MAX_INPUT)throw Error('Project source limit: 250 MB');pushUndo();project.assets[a.id]=a;project[field]=a.id;pruneAssets();if(field==='bg')await setupBackground();else await setupMusic();refresh();persist()}
@@ -1431,8 +1523,8 @@ async function exportVideo(){
  if(!window.MediaRecorder||!canvasEl.captureStream||!MediaRecorder.isTypeSupported)throw Error(tr('Deze WebView ondersteunt geen videorendering.','This WebView does not support video rendering.'));
  const m=mimeChoice(x=>MediaRecorder.isTypeSupported(x));if(!m)throw Error('No supported video encoder');pause();exporting=true;cancelled=false;lastBlob=null;lock(true);let tok=++run,chunks=[],stamp=mountId;
  try{
- await primeAudio();await Promise.all(project.texts.map(a=>document.fonts.load('bold 32px "'+(a.script==='next'?'DivineNext':a.script==='celestial'?'Celestial':a.font)+'"').catch(()=>{})));if(project.fx.ai)await initAI();if(tok!==run||cancelled||!connected())throw new DOMException('Cancelled','AbortError');
- const fps=project.fx.ai?15:24,stream=canvasEl.captureStream(fps);recStream=stream;for(const a of destination.stream.getAudioTracks())stream.addTrack(a);const rec=new MediaRecorder(stream,{mimeType:m,videoBitsPerSecond:project.resolution===1080?6000000:project.resolution===720?3000000:1500000,audioBitsPerSecond:128000});recording=rec;
+ await primeAudio();await Promise.all(project.texts.map(a=>document.fonts.load('bold 32px "'+(a.script==='next'?'DivineNext':a.script==='celestial'?'Celestial':a.font)+'"').catch(()=>{})));if(project.fx.ai||cloneList().some(c=>c.ai))await initAI();if(tok!==run||cancelled||!connected())throw new DOMException('Cancelled','AbortError');
+ const fps=(project.fx.ai||cloneList().some(c=>c.ai))?15:24,stream=canvasEl.captureStream(fps);recStream=stream;for(const a of destination.stream.getAudioTracks())stream.addTrack(a);const rec=new MediaRecorder(stream,{mimeType:m,videoBitsPerSecond:project.resolution===1080?6000000:project.resolution===720?3000000:1500000,audioBitsPerSecond:128000});recording=rec;
  const stopped=new Promise((res,rej)=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=res;rec.onerror=e=>rej(e.error||Error('Video encoding failed'))});stopped.catch(()=>{if(stamp===mountId){cancelled=true;pause()}});
  status(tr('Video renderen… laat het scherm aan.','Rendering… keep the screen on.'));await playback(tok,{from:0,record:true});
  if(rec.state!=='inactive')rec.stop();await stopped;if(tok!==run||cancelled||!connected())throw new DOMException('Cancelled','AbortError');
@@ -1446,11 +1538,25 @@ const button=(id,label)=>'<button type="button" id="'+id+'">'+label+'</button>';
 const inputRange=(id,label,min,max,val,step=1)=>'<label>'+label+' <input id="'+id+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"></label>';
 const fontList=['Arial','Georgia','Times New Roman','Courier New','Great Vibes','Allura','Permanent Marker','Lobster','Roboto','Raleway','Rubik Spray Paint'];
 async function listUI(){const sel=$('dvsProjects');if(!sel)return;const keys=await listProjects();if(!sel.isConnected)return;sel.replaceChildren(new Option(tr('Kies project','Choose project'),''));for(const k of keys)sel.add(new Option(k.slice(6),k))}
-async function openProject(p){pause();project=p;active=-1;head=0;activeText=null;segFrame=null;bgKey=null;musicKey=null;media.dataset.asset='';media.removeAttribute('src');media.load();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refreshMask();refresh();persist()}
+async function openProject(p){pause();clearCloneMedia();project=migrateClones(p);cloneSelected=null;active=-1;head=0;activeText=null;segFrame=null;bgKey=null;musicKey=null;media.dataset.asset='';media.removeAttribute('src');media.load();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refreshMask();refresh();persist()}
 function mountUI(root){
  root.innerHTML=`<h2>🎬 Divine Video Studio 1111</h2><p id="dvsStatus" class="dvs-feedback" role="status"></p><div class="panel dj-tools"><input id="dvsTitle" aria-label="Project title" maxlength="100" placeholder="Project name"><label>${tr('Video toevoegen','Add video')} <input id="dvsFiles" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.3gp"></label><p id="dvsImportStatus" role="status" aria-live="polite">${tr('Kies één lokale video (MP4 aanbevolen).','Choose one local video (MP4 recommended).')}</p><div class="dvs-row">${button('dvsNew','＋ New')}${button('dvsUndo','↶ Undo')}${button('dvsRedo','↷ Redo')}</div></div>
  <div class="dvs-preview"><canvas id="dvsCanvas" aria-label="Video preview"></canvas></div><div class="panel dj-tools"><div class="dvs-row">${button('dvsPlay','▶ Play')}${button('dvsStart','⏮')}${button('dvsEnd','⏭')}<span id="dvsTime" class="dvs-time"></span></div><input id="dvsSeek" aria-label="Timeline position" type="range" min="0" max="1" value="0" step=".01"><div class="dvs-timeline" id="dvsTimeline"></div><small id="dvsClipName"></small><div class="dvs-row"><label>Start (s) <input id="dvsTrimStart" type="number" step=".01" min="0"></label><label>End (s) <input id="dvsTrimEnd" type="number" step=".01" min="0"></label>${button('dvsTrim','✂ Trim')}</div><div class="dvs-row">${button('dvsSplit','✂ Split')}${button('dvsUp','← Clip')}${button('dvsDown','Clip →')}${button('dvsRemove','Remove clip')}</div><label>Speed <select id="dvsSpeed">${[.25,.5,.75,1,1.25,1.5,2].map(n=>'<option value="'+n+'">'+n+'×</option>').join('')}</select></label></div>
- <details class="panel dvs-section" open><summary>✂ AI Cutout / Mask</summary><div class="dj-tools"><label><input id="dvsAI" type="checkbox"> AI Person cutout</label><small>${tr('AI houdt personen zichtbaar; het kiest niet automatisch één persoon uit een groep. Eerste gebruik: internet.','AI keeps people visible; it does not isolate a particular person in a crowd. Internet on first use.')}</small><label>Mode <select id="dvsMode"><option value="move">✥ Move</option><option value="erase">Erase</option><option value="restore">Restore</option><option value="keep">Keep area (paint)</option></select></label><label>Move layer <select id="dvsTarget"><option value="video">Video</option><option value="text">Selected text</option></select></label>${inputRange('dvsBrush','Brush',5,150,34)}<div class="dvs-row">${button('dvsMaskUndo','Undo stroke')}${button('dvsMaskReset','Reset mask')}</div><small>${tr('Gum of schilder wat zichtbaar blijft. Handmatig masker blijft op dezelfde plek in de bronvideo.','Erase or paint what remains visible. Manual masks stay at fixed source coordinates throughout the video.')}</small></div></details>
+ <details class="panel dvs-section" open><summary>👥 Divine Clone Mode 1111</summary>
+ <div class="dj-tools"><small>${tr('Film jezelf afzonderlijk op verschillende plekken. Gebruik dezelfde stilstaande camera voor Same Scene, of AI Cutout voor losse personen.','Record yourself separately in different positions. Use the same fixed camera for Same Scene, or AI Cutout for free-positioned people.')}</small>
+ <label>${tr('Extra video / Clone toevoegen','Add extra video / clone')} <input id="dvsCloneFile" type="file" accept="video/*,.mp4,.webm,.mov,.m4v,.3gp"></label><p id="dvsCloneCount"></p><p id="dvsCloneStatus" role="status" aria-live="polite"></p>
+ <label>Clone <select id="dvsCloneList"></select></label><div class="dvs-row">${button('dvsCloneAuto','Auto zones')}${button('dvsCloneRemove','Remove clone')}</div>
+ <div class="dj-tools" id="dvsCloneControls" hidden>
+ <label>Mode <select id="dvsCloneMode"><option value="scene">Same Scene</option><option value="free">Free Layer</option></select></label>
+ <label><input id="dvsCloneAI" type="checkbox"> AI Person cutout</label>
+ ${inputRange('dvsCloneL','Crop left edge %',0,99,50)}${inputRange('dvsCloneR','Crop right edge %',1,100,100)}${inputRange('dvsCloneT','Crop top edge %',0,99,0)}${inputRange('dvsCloneB','Crop bottom edge %',1,100,100)}
+ <div class="dvs-row">${button('dvsCloneFull','Full crop')}${button('dvsCloneDrag','✥ Move clone')}</div>
+ <div id="dvsCloneFreeControls">${inputRange('dvsCloneX','X position %',-50,150,75)}${inputRange('dvsCloneY','Y position %',-50,150,50)}${inputRange('dvsCloneScale','Size %',10,200,70)}${inputRange('dvsCloneAngle','Rotate',-180,180,0)}${button('dvsCloneFlip','↔ Flip')}</div>
+ ${inputRange('dvsCloneOpacity','Opacity %',0,100,100)}
+ <div class="dvs-row"><label>Start on timeline (s) <input id="dvsCloneStart" type="number" min="0" step=".1"></label><label>Source in (s) <input id="dvsCloneFrom" type="number" min="0" step=".1"></label><label>Source out (s) <input id="dvsCloneTo" type="number" min="0" step=".1"></label>${button('dvsCloneTiming','Apply timing')}</div>
+ <small>${tr('De hoofdvideo bepaalt de lengte; een kortere clone bevriest aan het einde. Extra videolagen zijn stil. Hoofdgeluid en muziek blijven werken.','Main video sets the duration; a shorter clone freezes at its end. Extra video layers are muted. Main audio and music remain available.')}</small>
+ </div></div></details>
+ <details class="panel dvs-section" open><summary>✂ AI Cutout / Mask</summary><div class="dj-tools"><label><input id="dvsAI" type="checkbox"> AI Person cutout</label><small>${tr('AI houdt personen zichtbaar; het kiest niet automatisch één persoon uit een groep. Eerste gebruik: internet.','AI keeps people visible; it does not isolate a particular person in a crowd. Internet on first use.')}</small><label>Mode <select id="dvsMode"><option value="move">✥ Move</option><option value="erase">Erase</option><option value="restore">Restore</option><option value="keep">Keep area (paint)</option></select></label><label>Move layer <select id="dvsTarget"><option value="video">Video</option><option value="text">Selected text</option><option value="clone">Selected clone</option></select></label>${inputRange('dvsBrush','Brush',5,150,34)}<div class="dvs-row">${button('dvsMaskUndo','Undo stroke')}${button('dvsMaskReset','Reset mask')}</div><small>${tr('Gum of schilder wat zichtbaar blijft. Handmatig masker blijft op dezelfde plek in de bronvideo.','Erase or paint what remains visible. Manual masks stay at fixed source coordinates throughout the video.')}</small></div></details>
  <details class="panel dvs-section"><summary>🌴 Background</summary><div class="dj-tools"><label>Color <input id="dvsBGColor" type="color"></label><label>Photo / Video <input id="dvsBGFile" type="file" accept="image/*,video/*"></label><small id="dvsBgName"></small>${button('dvsBgRemove','Remove background')}</div></details>
  <details class="panel dvs-section"><summary>🎚 Adjust / Transform</summary><div class="dj-tools">${inputRange('dvsScale','Size %',10,300,100)}${inputRange('dvsOpacity','Opacity %',0,100,100)}${inputRange('dvsAngle','Rotate',-180,180,0)}${inputRange('dvsBrightness','Brightness',0,200,100)}${inputRange('dvsContrast','Contrast',0,200,100)}${inputRange('dvsSaturation','Saturation',0,200,100)}<div class="dvs-row">${button('dvsFlip','↔ Flip')}${button('dvsCenter','Center')}</div></div></details>
  <details class="panel dvs-section"><summary>✍ Text / Divine Language</summary><div class="dj-tools"><div class="dvs-row">${button('dvsTextAdd','＋ Text')}${button('dvsTextRemove','Remove text')}</div><select id="dvsTextList" aria-label="Text layers"></select><div id="dvsTextControls" class="dj-tools"><textarea id="dvsTextValue" rows="3" maxlength="2000"></textarea><label>Font <select id="dvsFont">${fontList.map(f=>'<option>'+f+'</option>').join('')}</select></label><label>Script <select id="dvsScript"><option value="normal">Normal</option><option value="next">Divine Language</option><option value="celestial">Celestial</option></select></label>${inputRange('dvsTextSize','Size',2,18,8,.5)}<div class="dvs-row"><label><input id="dvsGradient" type="checkbox"> 🌈 Mix</label><input id="dvsColor1" type="color"><input id="dvsColor2" type="color"><input id="dvsColor3" type="color"></div><div class="dvs-row"><label>From (s) <input id="dvsTextStart" type="number" min="0" step=".1"></label><label>To (s) <input id="dvsTextEnd" type="number" min="0" step=".1"></label></div></div></div></details>
@@ -1460,13 +1566,24 @@ function mountUI(root){
  on('dvsFiles',()=>importStatus(tr('Kies een video op je telefoon…','Choose a video on your phone…')),'click');
  on('dvsFiles',()=>importStatus(tr('Geen bestand geselecteerd.','No file selected.')),'cancel');
  on('dvsFiles',async e=>{const el=e.target,f=Array.from(el.files||[]);el.disabled=true;try{await addClips(f)}catch(err){importStatus(tr('Video openen mislukt: ','Video import failed: ')+(err?.message||err));console.warn(err)}finally{el.value='';el.disabled=false}},'change');
+ on('dvsCloneFile',async e=>{const el=e.target,f=el.files?.[0];if(!f)return;el.disabled=true;try{await addClone(f)}catch(err){cloneStatus(tr('Clone laden mislukt: ','Clone import failed: ')+(err?.message||err));console.warn(err)}finally{el.value='';el.disabled=false}},'change');
+ on('dvsCloneList',()=>{cloneSelected=$('dvsCloneList').value;refreshClones()},'change');
+ on('dvsCloneAuto',()=>{pushUndo();autoZones();refreshClones();paint();persist()});
+ on('dvsCloneRemove',async()=>{const c=selectedClone();if(!c)return;pause();pushUndo();project.clones=cloneList().filter(x=>x.id!==c.id);if(project.cloneAuto)autoZones();pruneAssets();await setupClones();refreshClones();paint();persist()});
+ on('dvsCloneMode',()=>{const c=selectedClone();if(!c)return;pushUndo();c.mode=$('dvsCloneMode').value;if(c.mode==='free'){c.left=0;c.right=1;c.top=0;c.bottom=1;target='clone';mode='move';$('dvsTarget').value=target;$('dvsMode').value=mode}if(project.cloneAuto)autoZones();refreshClones();paint();persist()},'change');
+ on('dvsCloneAI',async()=>{const c=selectedClone();if(!c)return;pause();pushUndo();c.ai=$('dvsCloneAI').checked;try{if(c.ai){await initAI();const o=cloneMedia.get(c.id);if(o&&await segmentFor(o.el,o.cut))o.hasCut=true}}catch(e){c.ai=false;refreshClones();paint();throw e}paint();persist()},'change');
+ on('dvsCloneFull',()=>{const c=selectedClone();if(!c)return;pushUndo();Object.assign(c,{left:0,right:1,top:0,bottom:1});project.cloneAuto=false;refreshClones();paint();persist()});
+ on('dvsCloneDrag',()=>{const c=selectedClone();if(!c)return;if(c.mode!=='free'){pushUndo();c.mode='free';Object.assign(c,{left:0,right:1,top:0,bottom:1});if(project.cloneAuto)autoZones()}target='clone';mode='move';refresh();persist();status(tr('Sleep de geselecteerde clone in het videobeeld.','Drag the selected clone in the video preview.'))});
+ on('dvsCloneFlip',()=>{const c=selectedClone();if(c){pushUndo();c.mirror*=-1;paint();persist()}});
+ for(const [k,f,d] of [['dvsCloneL','left',100],['dvsCloneR','right',100],['dvsCloneT','top',100],['dvsCloneB','bottom',100],['dvsCloneX','x',100],['dvsCloneY','y',100],['dvsCloneScale','scale',100],['dvsCloneAngle','angle',1],['dvsCloneOpacity','opacity',100]])cloneInput(k,f,d);
+ on('dvsCloneTiming',async()=>{const c=selectedClone();if(!c)return;const a=project.assets[c.asset],start=clamp(num($('dvsCloneStart').value),0,duration()),from=clamp(num($('dvsCloneFrom').value),0,a.duration),to=clamp(num($('dvsCloneTo').value),0,a.duration);if(to-from<.12)throw Error('Invalid clone timing');pause();pushUndo();Object.assign(c,{start,from,to});await seek(head);refreshClones();persist()});
  on('dvsTitle',()=>{project.title=$('dvsTitle').value.slice(0,100);persist()},'change');on('dvsNew',async()=>{if(confirm(tr('Nieuw leeg project? Sla eerst op indien nodig.','New blank project? Save first if needed.'))){pushUndo();await openProject(blank())}});
  on('dvsUndo',async()=>{if(!undo.length)return;redo.push(snapshot());await openProject(undo.pop())});on('dvsRedo',async()=>{if(!redo.length)return;undo.push(snapshot());await openProject(redo.pop())});
  on('dvsPlay',togglePlay);on('dvsStart',()=>seek(0));on('dvsEnd',()=>seek(duration()));on('dvsSeek',()=>seek(+$('dvsSeek').value),'change');
  on('dvsTrim',async()=>{pause();pushUndo();if(!trimClip(project,active,+$('dvsTrimStart').value,+$('dvsTrimEnd').value))throw Error('Invalid trim range');await seek(timeline()[active]?.start||0);refresh();persist()});
  on('dvsSplit',async()=>{pause();pushUndo();if(!splitAt(project,head))throw Error(tr('Kies een plek binnen een clip.','Choose a point inside a clip.'));await seek(head);refresh();persist()});
  for(const [key,step] of [['dvsUp',-1],['dvsDown',1]])on(key,async()=>{pause();let j=active+step;if(j<0||j>=project.clips.length)return;pushUndo();[project.clips[j],project.clips[active]]=[project.clips[active],project.clips[j]];await seek(timeline()[j].start);refresh();persist()});
- on('dvsRemove',async()=>{pause();if(active<0||!confirm('Remove selected clip?'))return;pushUndo();project.clips.splice(active,1);pruneAssets();active=-1;if(project.clips.length)await seek(Math.min(head,duration()));else{media.removeAttribute('src');media.dataset.asset='';media.load();head=0}refresh();persist()});
+ on('dvsRemove',async()=>{pause();if(active<0||!confirm('Remove selected clip?'))return;pushUndo();project.clips.splice(active,1);pruneAssets();active=-1;if(project.clips.length)await seek(Math.min(head,duration()));else{stopClones();media.removeAttribute('src');media.dataset.asset='';media.load();head=0}refresh();persist()});
  on('dvsSpeed',async()=>{pause();pushUndo();project.speed=+$('dvsSpeed').value;await seek(Math.min(head,duration()));refresh();persist()},'change');
  on('dvsAI',async()=>{pause();pushUndo();project.fx.ai=$('dvsAI').checked;segFrame=null;if(project.fx.ai){try{await initAI();await drawFrame();status(tr('AI klaar ✓','AI ready ✓'))}catch(e){project.fx.ai=false;$('dvsAI').checked=false;paint();throw e}}else paint();persist()},'change');
  on('dvsMode',()=>{mode=$('dvsMode').value},'change');on('dvsTarget',()=>{target=$('dvsTarget').value},'change');on('dvsBrush',()=>{brush=+$('dvsBrush').value},'input');
@@ -1486,8 +1603,8 @@ function mountUI(root){
  on('dvsSaveProject',async()=>{pause();let name=prompt(tr('Projectnaam','Project name'),project.title);if(name===null)return;name=safeName(name.trim());let k='named:'+name;if(await dbGet(k)&&!confirm(tr('Project overschrijven?','Overwrite project?')))return;project.title=name;await dbPut(k,snapshot());await persist();await listUI();$('dvsProjects').value=k;refresh();status(tr('Project opgeslagen ✓','Project saved ✓'))});
  on('dvsLoadProject',async()=>{let k=$('dvsProjects').value;if(!k||!confirm(tr('Opgeslagen project openen?','Open saved project?')))return;let p=await dbGet(k);if(p){pushUndo();await openProject(p)}});on('dvsDeleteProject',async()=>{let k=$('dvsProjects').value;if(k&&confirm(tr('Opgeslagen project verwijderen?','Delete saved project?'))){await dbDel(k);await listUI()}});
 }
-async function mount(root){const stamp=++mountId;try{if(!loaded){loading=loading||dbGet('draft');const d=await loading;if(d&&Array.isArray(d.clips)&&d.assets)project=d;loaded=true}if(stamp!==mountId||!root.isConnected)return;mountUI(root);refresh();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refresh();if(lastBlob)$('dvsSaveRender').hidden=false}catch(e){loading=null;if(stamp!==mountId||!root.isConnected)return;if(!$('dvsStatus'))root.textContent=tr('Laden mislukt: ','Load failed: ')+e.message;else status(tr('Laden mislukt: ','Load failed: ')+e.message)}}
-function unmount(){mountId++;cancelled=true;pause();if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};if(recStream)for(const a of recStream.getVideoTracks())a.stop();recording=null;recStream=null;if(ac){ac.close().catch(()=>{});ac=null;voiceGain=musicGain=monitor=destination=null}for(const e of [media,bgEl,musicEl]){if(e){e.removeAttribute('src');e.load()}}revokeAll();media=canvasEl=musicEl=bgEl=bgImage=null;active=-1;bgKey=musicKey=null;segFrame=null;maskCacheVersion=-1;exporting=false;playing=false;drag=null}
+async function mount(root){const stamp=++mountId;try{if(!loaded){loading=loading||dbGet('draft');const d=await loading;if(d&&Array.isArray(d.clips)&&d.assets)project=migrateClones(d);loaded=true}if(stamp!==mountId||!root.isConnected)return;mountUI(root);refresh();await setupBackground();await setupMusic();if(project.clips.length)await seek(0);refresh();if(lastBlob)$('dvsSaveRender').hidden=false}catch(e){loading=null;if(stamp!==mountId||!root.isConnected)return;if(!$('dvsStatus'))root.textContent=tr('Laden mislukt: ','Load failed: ')+e.message;else status(tr('Laden mislukt: ','Load failed: ')+e.message)}}
+function unmount(){mountId++;cancelled=true;pause();clearCloneMedia();if(recording&&recording.state!=='inactive')try{recording.stop()}catch(_){};if(recStream)for(const a of recStream.getVideoTracks())a.stop();recording=null;recStream=null;if(ac){ac.close().catch(()=>{});ac=null;voiceGain=musicGain=monitor=destination=null}for(const e of [media,bgEl,musicEl]){if(e){e.removeAttribute('src');e.load()}}revokeAll();media=canvasEl=musicEl=bgEl=bgImage=null;active=-1;bgKey=musicKey=null;segFrame=null;maskCacheVersion=-1;exporting=false;playing=false;drag=null}
 const old=render;
 render=function(){const root=$('dvsRoot');if(page==='divinevideo'&&root?.isConnected)return;if(root)unmount();old();if(page==='divinevideo'){v.innerHTML='<div id="dvsRoot" class="dlc-creative" translate="no"></div>';mount($('dvsRoot'))}};
 })();
