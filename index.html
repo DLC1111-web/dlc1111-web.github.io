@@ -2044,6 +2044,14 @@ html body main #view #wiRoot .wi-originals img{display:block;width:100%;max-widt
 html body main #view #wiRoot .wi-originals span{font:600 10px/1.1 system-ui,sans-serif!important;overflow-wrap:anywhere;-webkit-text-fill-color:#49374e!important;text-shadow:none!important;text-align:center}
 #wiRoot .wi-sticker-heading{margin-top:16px!important}
 @media(min-width:560px){#wiRoot .wi-originals{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* Dexter: the original seven animated coconut adventures. */
+#wiRoot .wi-dexter-collection{margin:18px 0 16px;padding:10px;border:1px solid #d5ab78;border-radius:14px;background:linear-gradient(145deg,#fff1cead,#f7dfec7d),var(--wi-panel-art) center/100% 100% no-repeat}
+#wiRoot .wi-dexter-collection .wi-help{margin:7px 0}
+#wiRoot .wi-dexter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html body main #view #wiRoot .wi-dexter-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 3px!important;min-height:82px}
+html body main #view #wiRoot .wi-dexter-grid canvas{width:100%!important;max-width:90px;height:auto!important;aspect-ratio:1;cursor:pointer;touch-action:manipulation;pointer-events:none}
+html body main #view #wiRoot .wi-dexter-grid span{font:600 10px/1.2 system-ui,sans-serif!important;overflow-wrap:anywhere;white-space:normal;text-align:center;color:#49374e!important;text-shadow:none!important;-webkit-text-fill-color:#49374e!important}
+@media(min-width:560px){#wiRoot .wi-dexter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 </style>
 <script id="dlc-lior-wings-js">
@@ -2088,9 +2096,121 @@ const originals=[
  ['rainbow','Regenboogmaatje','Rainbow buddy','rainbow','#fff3cb','#f6bf80','smile'],
  ['dexter','Dexter de kokosvriend','Dexter the coconut buddy','coconut','#e6ce9e','#b78555','laugh']
 ];
+// DLC1111 × Lior — Dexter's Coconut Adventures: seven original animated stickers.
+const dexterPoses=[
+ ['dexter-sip','Kokos drinken','Coconut sip'],
+ ['dexter-love','Kokos verliefd','Coconut love'],
+ ['dexter-hug','Kokosknuffel','Coconut hug'],
+ ['dexter-wave','Hallo wereld','Hello world'],
+ ['dexter-dance','Kokosdans','Coconut dance'],
+ ['dexter-holiday','Vakantiemodus','Holiday mode'],
+ ['dexter-drum','Dexter de drummer','Dexter the drummer']
+];
+const dexterIds=new Set(dexterPoses.map(p=>p[0]));
+const dexterFrames=new Map(), DEX_FRAMES=20;
+let dexterTick=0,dexterTimer=null,dexterPaused=false;
+function dexterFrame(id,tick=0){
+ const frame=((Math.floor(tick)%DEX_FRAMES)+DEX_FRAMES)%DEX_FRAMES,key=id+':'+frame;
+ if(dexterFrames.has(key))return dexterFrames.get(key);
+ const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.scale(2.56,2.56);
+ const a=frame/DEX_FRAMES*Math.PI*2,w=Math.sin(a),s=Math.cos(a),pulse=(1+s)/2;
+ const pose=id.slice(7),ink='#50354a',rim='#fff8e9',brown='#b9804c',dark='#8f593c',pink='#ed799f',mint='#55c6bf';
+ g.lineCap='round';g.lineJoin='round';
+ const path=(fn,fill,stroke=null,width=1)=>{g.beginPath();fn();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}};
+ const line=(fn,col=ink,width=2)=>path(fn,null,col,width);
+ const oval=(x,y,rx,ry,fill,stroke=null,width=1)=>path(()=>g.ellipse(x,y,rx,ry,0,0,Math.PI*2),fill,stroke,width);
+ const gradient=(x,y,x2,y2,colors)=>{let b=g.createLinearGradient(x,y,x2,y2);colors.forEach((v,i)=>b.addColorStop(i/(colors.length-1),v));return b};
+ const heart=(x,y,r,col)=>path(()=>{g.moveTo(x,y+r*.8);g.bezierCurveTo(x-r*1.12,y+r*.03,x-r*1.04,y-r*.85,x-r*.44,y-r*.8);g.bezierCurveTo(x-r*.15,y-r*.8,x,y-r*.46,x,y-r*.34);g.bezierCurveTo(x,y-r*.46,x+r*.15,y-r*.8,x+r*.44,y-r*.8);g.bezierCurveTo(x+r*1.04,y-r*.85,x+r*1.12,y+r*.03,x,y+r*.8);g.closePath()},col,r*.13>0?rim:null,Math.max(.7,r*.13));
+ const star=(x,y,r,col)=>path(()=>{g.moveTo(x,y-r);g.quadraticCurveTo(x+1,y-1,x+r,y);g.quadraticCurveTo(x+1,y+1,x,y+r);g.quadraticCurveTo(x-1,y+1,x-r,y);g.quadraticCurveTo(x-1,y-1,x,y-r);g.closePath()},col);
+ const limb=(x,y,ex,ey,bx,by)=>{const fn=()=>{g.moveTo(x,y);g.quadraticCurveTo(bx,by,ex,ey)};line(fn,rim,7.3);line(fn,dark,5.2);oval(ex,ey,4.1,4.1,'#e6b778',rim,1.3)};
+ const shoe=(x,y,flip=1)=>{g.save();g.translate(x,y);g.scale(flip,1);oval(2,0,7.6,4.1,'#72c9bd',rim,1.4);line(()=>{g.moveTo(-1,-2);g.lineTo(3,-2)},'#fff7cf',1.4);g.restore()};
+ function cup(x,y,angle=0,small=1){
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(small,small);
+  path(()=>{g.moveTo(-13,-3);g.bezierCurveTo(-15,8,-9,17,0,17);g.bezierCurveTo(10,17,15,8,13,-3);g.closePath()},gradient(-13,-5,13,16,['#d7e78f','#91ba62','#58875d']),rim,1.8);
+  oval(0,-3,13,5,'#fff0c7','#648850',1.4);oval(0,-3,8.8,2.5,'#d7b87d');
+  line(()=>{g.moveTo(-1,-4);g.lineTo(3,-20);g.lineTo(11,-20)},'#cf547d',2.2);line(()=>{g.moveTo(-9,2);g.quadraticCurveTo(-7,10,-3,13)},'#e3efaf',1.3);
+  heart(0,7,3.8,'#fff5b4');
+  g.restore();
+ }
+ function face(mood,blink){
+  oval(-13,10,5.4,2.8,'#e57c9699');oval(13,10,5.4,2.8,'#e57c9699');
+  if(mood==='love'){heart(-9,1,6,pink);heart(9,1,6,pink)}
+  else if(mood==='cool'){for(const x of [-10,10]){path(()=>{g.roundRect(x-9,-6,17,12,4)},ink,rim,1);line(()=>{g.moveTo(x-5,-3);g.lineTo(x-1,-3)},'#a9e3dd',1.6)}line(()=>{g.moveTo(-1,-2);g.lineTo(1,-2)},ink,2)}
+  else if(blink||mood==='sip'||mood==='hug'){for(const x of [-9,9])line(()=>{g.moveTo(x-4,2);g.quadraticCurveTo(x,-3,x+4,2)},ink,2)}
+  else{for(const x of [-9,9]){oval(x,0,3.6,5.5,ink);oval(x-1,-2,1.1,1.6,'#fffdf9')}}
+  if(mood==='sip')oval(6,11,2.9,3.4,ink);
+  else if(mood==='dance'||mood==='wave'||mood==='drum'){path(()=>{g.moveTo(-7,10);g.quadraticCurveTo(0,12,7,10);g.quadraticCurveTo(5,20,0,20);g.quadraticCurveTo(-5,20,-7,10)},ink);oval(0,17,3.4,1.8,pink)}
+  else line(()=>{g.moveTo(-5,11);g.quadraticCurveTo(0,17,5,11)},ink,2);
+ }
+ let x=pose==='hug'?49:43,y=44,tilt=pose==='dance'?w*.15:0;
+ if(pose==='dance')y-=Math.abs(w)*5;
+ if(pose==='holiday'){x=44;y=46+w*.9;tilt=-.20+w*.045;oval(50,87,42,6,'#dec09966');path(()=>{g.moveTo(15,77);g.lineTo(80,77);g.lineTo(94,90);g.lineTo(6,90);g.closePath()},'#f4b4c9',rim,1.6);for(let i=0;i<5;i++)line(()=>{g.moveTo(18+i*13,78);g.lineTo(10+i*18,89)},'#fff4dc',2);}
+ else oval(49,91,32,5,'#66412a35');
+ g.save();g.translate(x,y);g.rotate(tilt);
+ // Legs and turquoise sandals, then arms and the coconut shell.
+ if(pose==='dance'){limb(-12,23,-25,37-w*3,-16,34);limb(12,23,26,38+w*3,15,34);shoe(-25,38-w*3,-1);shoe(26,39+w*3)}
+ else if(pose==='holiday'){limb(-10,22,10,30,-4,34);limb(9,22,27,26,20,31);shoe(11,31);shoe(28,27)}
+ else{limb(-12,22,-14,40,-14,31);limb(12,22,14,40,14,31);shoe(-15,41,-1);shoe(15,41)}
+ const waveX=-30+w*3,waveY=-18+w*5;
+ if(pose==='wave'||pose==='dance')limb(-21,6,waveX,waveY,-37,1);
+ else if(pose!=='drum'&&pose!=='hug')limb(-21,6,-25,19,-29,12);
+ // Main body: familiar tan coconut, no resemblance to an existing character.
+ oval(0,0,24,29,gradient(-22,-29,23,27,['#f6dfad','#dfb679','#ba824d']),rim,2.4);
+ oval(0,-22,19,7.2,'#fff0cc','#a2754c',1.6);
+ oval(0,-22,12,3.6,'#e7c999');
+ line(()=>{g.moveTo(-18,-5);g.quadraticCurveTo(-20,11,-11,19)},'#c08b56',1.6);
+ line(()=>{g.moveTo(18,-4);g.quadraticCurveTo(20,8,13,19)},'#cc9a5e',1.4);
+ // Little turquoise neckerchief with a heart badge and two leaves on top.
+ path(()=>{g.moveTo(-16,21);g.quadraticCurveTo(0,28,16,21);g.lineTo(12,28);g.lineTo(0,32);g.lineTo(-14,28);g.closePath()},mint,rim,1.4);
+ path(()=>{g.moveTo(8,26);g.lineTo(20,29);g.lineTo(14,35);g.lineTo(7,29);g.closePath()},'#47aba6',rim,1.1);heart(0,27,3.4,'#fff1c0');
+ path(()=>{g.moveTo(-2,-24);g.quadraticCurveTo(-9,-36,-20,-34);g.quadraticCurveTo(-16,-23,-2,-24)},'#79ba7f',rim,1.1);
+ path(()=>{g.moveTo(-1,-25);g.quadraticCurveTo(6,-38,17,-33);g.quadraticCurveTo(11,-24,-1,-25)},'#51a58a',rim,1.1);
+ // Expression and pose-specific props.
+ const sip=pose==='sip', lift=sip?(1-Math.cos(a))/2:0;
+ face(pose==='love'?'love':pose==='holiday'?'cool':pose==='hug'?'hug':sip?(lift>.6?'sip':'smile'):pose,frame===17||frame===18);
+ if(pose==='sip'){let cx=32-14*lift,cy=22+9*lift;cup(cx,cy,-.08-.92*lift,.92);limb(21,8,cx-7,cy+4,29,19)}
+ else if(pose==='love'){cup(31,20,-.08,1.0);limb(21,6,23,23,29,17)}
+ else if(pose==='hug'){cup(0,27,0,1.03);limb(-20,9,-7,28,-19,28);limb(20,9,7,28,19,28);heart(0,-13,4,'#ef819e')}
+ else if(pose==='wave'||pose==='dance'){const bob=pose==='dance'?w*4:0;cup(31,18-bob,.15*w,.78);limb(21,7,25,20-bob,31,9)}
+ else if(pose==='holiday'){cup(36,9-2*w,-.08+.05*w,.92);limb(22,5,29,14-2*w,28,9)}
+ else if(pose==='drum'){
+   path(()=>{g.moveTo(-6,27);g.quadraticCurveTo(1,51,9,49);g.quadraticCurveTo(18,46,22,27);g.closePath()},gradient(-6,27,22,49,['#9e5639','#d99a57','#9b5335']),rim,1.5);
+   for(const dx of [-3,3,10,17])line(()=>{g.moveTo(dx,30);g.lineTo(8+(dx-8)*.45,46)},'#fae0aa',1.5);
+   oval(8,27,14,5,'#f8da9e','#935d3d',1.8);
+   limb(-18,10,1,25+w*5,-17,24);limb(19,10,15,25-w*5,25,24);
+ }
+ g.restore();
+ if(pose==='love'){heart(76,15+2*w,7+2*pulse,pink);heart(89,27-3*w,4.7,'#f8adbf');star(68,31,3,'#fff2a1')}
+ if(pose==='hug'){heart(17,24,6+2*pulse,'#f4a8ba');heart(84,23,5+2*(1-pulse),'#ec7da5')}
+ if(pose==='sip')star(81,26+w*3,3+pulse*2,'#ffe398');
+ if(pose==='wave'){for(let i=0;i<2;i++)line(()=>{g.moveTo(10+i*4,11+i*3+w*2);g.lineTo(14+i*4,8+i*3+w*2)},'#ffeaa2',1.8)}
+ if(pose==='dance'||pose==='drum'){for(const [i,nx,ny] of [[0,14,23],[1,84,12]]){let py=ny+4*Math.sin(a+i*1.6);oval(nx,py,3,2.3,i?mint:pink,rim,.8);line(()=>{g.moveTo(nx+2.6,py);g.lineTo(nx+2.6,py-10);g.lineTo(nx+8,py-8)},i?'#4faeac':'#df7da7',1.7)}}
+ if(pose==='holiday'){oval(83,18,8,8,'#ffdb75',rim,1.3);for(let i=0;i<8;i++){const b=i*Math.PI/4+a/8;line(()=>{g.moveTo(83+11*Math.cos(b),18+11*Math.sin(b));g.lineTo(83+14*Math.cos(b),18+14*Math.sin(b))},'#ffce64',1.6)}}
+ dexterFrames.set(key,c);return c;
+}
+function dexterVisible(el){if(!el)return false;const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<window.innerHeight}
+function paintDexterPreviews(force=false){for(const el of document.querySelectorAll('#wiRoot [data-dexter-preview]')){if(!force&&!dexterVisible(el))continue;const ctx=el.getContext('2d');ctx.clearRect(0,0,el.width,el.height);ctx.drawImage(dexterFrame(el.dataset.dexterPreview,dexterTick),0,0,el.width,el.height)}}
+function stopDexter(){if(dexterTimer!==null){clearInterval(dexterTimer);dexterTimer=null}}
+function startDexter(){
+ stopDexter();if(document.hidden||!$('wiRoot')||dexterPaused)return;
+ dexterTimer=setInterval(()=>{
+  if(document.hidden||page!=='liorwings'||!$('wiRoot')){stopDexter();return}
+  const canvas=$('wiCanvas'),hasWorld=scene.items.some(q=>q.kind==='original'&&dexterIds.has(q.value));
+  if((hasWorld&&dexterVisible(canvas))||Array.from(document.querySelectorAll('#wiRoot [data-dexter-preview]')).some(dexterVisible)){
+   dexterTick=(dexterTick+1)%DEX_FRAMES; if(hasWorld&&dexterVisible(canvas)&&!drag&&!draftDrawPending)draw();paintDexterPreviews();
+  }
+ },110);
+}
+function toggleDexter(){
+ dexterPaused=!dexterPaused;const b=$('wiDexterMotion');if(b){b.textContent=dexterPaused?'▶ '+T('Animaties starten','Play animations'):'Ⅱ '+T('Animaties pauzeren','Pause animations');b.setAttribute('aria-pressed',String(dexterPaused))}
+ if(dexterPaused)stopDexter();else startDexter();
+}
+
+const classicOriginals=originals.slice();originals.push(...dexterPoses);
 const stickerCache=new Map();
 function originalLabel(id){const s=originals.find(o=>o[0]===id);return s?T(s[1],s[2]):id}
-function stickerArt(id){
+function stickerArt(id,tick=dexterTick){
+ if(dexterIds.has(id))return dexterFrame(id,tick);
  if(stickerCache.has(id))return stickerCache.get(id);
  const s=originals.find(o=>o[0]===id);if(!s)return null;
  const c=document.createElement('canvas');c.width=c.height=192;const g=c.getContext('2d');g.scale(1.92,1.92);
@@ -2139,13 +2259,33 @@ function blank(){return {id:uid(),title:'',bg:0,items:[]}}
 const color=(v,f)=>/^#[0-9a-f]{6}$/i.test(v)?v:f;
 function textStyle(q={}){return {color:color(q.color,'#fff4d8'),color2:color(q.color2,'#ee70ad'),color3:color(q.color3,'#58c9ef'),colorMode:['solid','two','three','rainbow'].includes(q.colorMode)?q.colorMode:'solid'}}
 function cleanScene(s){if(!s||typeof s!=='object')return blank();return {id:String(s.id||uid()).slice(0,60),title:String(s.title||'').slice(0,60),bg:clamp(Math.round(finite(s.bg,0)),0,worlds.length-1),items:(Array.isArray(s.items)?s.items:[]).slice(0,MAX).filter(q=>q&&['emoji','text','original'].includes(q.kind)&&(q.kind!=='original'||originals.some(o=>o[0]===q.value))).map(q=>({id:String(q.id||uid()).slice(0,60),kind:q.kind,value:String(q.value||'').slice(0,q.kind==='text'?60:24),x:clamp(finite(q.x,.5),0,1),y:clamp(finite(q.y,.6),0,1),size:clamp(finite(q.size,.15),.035,.45),angle:clamp(finite(q.angle,0),-180,180),...textStyle(q)}))}}
-let draftText='',draftStyle=textStyle(),draftDrawPending=false;
+let draftText='',draftStyle=textStyle(),draftId=null,draftDrawPending=false,draftSaveTimer=null;
 const rainbowColors=['#ff555d','#ffa13d','#ffe542','#45dc87','#45c5ff','#7581ff','#d267e9'];
 function textColors(q){return q.colorMode==='rainbow'?rainbowColors:q.colorMode==='three'?[q.color,q.color2,q.color3]:q.colorMode==='two'?[q.color,q.color2]:[q.color]}
 function fillFor(ctx,q,f){const colors=textColors(q);if(colors.length===1)return colors[0];const metrics=ctx.measureText(q.value||'Abc');let top=-(metrics.actualBoundingBoxAscent||f*.48),bottom=metrics.actualBoundingBoxDescent||f*.4;if(bottom-top<1){top=-f*.5;bottom=f*.5}const grad=ctx.createLinearGradient(0,top,0,bottom);colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));return grad}
-function makeItem(kind,value,style={}){const n=scene.items.length;return {id:uid(),kind,value,x:.5+(n%3-1)*.075,y:.52+(n%4-1.5)*.045,size:kind==='text'?.095:.15,angle:0,...textStyle(style)}}
+function makeItem(kind,value,style={}){const n=scene.items.length;return {id:uid(),kind,value,x:.5+(n%3-1)*.075,y:.52+(n%4-1.5)*.045,size:kind==='text'?.095:dexterIds.has(value)?.22:.15,angle:0,...textStyle(style)}}
 function labelOf(q){return q.kind==='original'?originalLabel(q.value):q.value}
-function resetDraft(){draftText='';if($('wiWord'))$('wiWord').value='';updateDraftPreview()}
+function resetDraft(){draftText='';draftId=null;if($('wiWord'))$('wiWord').value='';updateDraftPreview()}
+function flushDraftSave(){if(draftSaveTimer!==null){clearTimeout(draftSaveTimer);draftSaveTimer=null;persist()}}
+function queueDraftSave(){clearTimeout(draftSaveTimer);draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;persist()},150)}
+function liveText(value,style=draftStyle){
+ draftText=String(value).slice(0,60);draftStyle=textStyle(style);
+ let q=scene.items.find(item=>item.id===draftId);
+ if(!draftText.trim()){
+   if(q){scene.items=scene.items.filter(item=>item.id!==draftId);if(selected===draftId)selected=null;draftId=null;commit()}
+   updateDraftPreview();return;
+ }
+ if(!q){
+   if(scene.items.length>=MAX){status(T('Maximaal 80 elementen per wereld.','Maximum 80 elements per world.'));updateDraftPreview();return}
+   snapshot();q=makeItem('text',draftText,draftStyle);scene.items.push(q);draftId=q.id;selected=q.id;sync();
+ }else{q.value=draftText;Object.assign(q,draftStyle);selected=q.id;}
+ queueDraftSave();updateDraftPreview();
+}
+function finishDraft(){
+ const q=scene.items.find(item=>item.id===draftId);
+ if(!q){if(draftText.trim())return false;flushDraftSave();return true}
+ q.value=draftText.trim();Object.assign(q,draftStyle);selected=q.id;resetDraft();flushDraftSave();commit();return true;
+}
 function drawSoon(){if(draftDrawPending)return;draftDrawPending=true;requestAnimationFrame(()=>{draftDrawPending=false;draw()})}
 let stored;try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){stored={}}
 let scene=cleanScene(stored?.draft),saved=(Array.isArray(stored?.saved)?stored.saved:[]).slice(0,20).map(cleanScene),selected=null,undo=[],redo=[],drag=null,editing=null,context=null,musicTimer=null,musicMaster=null,musicNodes=new Set(),musicIndex=0,exportBusy=false;
@@ -2159,7 +2299,7 @@ function draw(canvas=$('wiCanvas'),showSelection=true){
  if(!canvas)return;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,W);
  const bg=scene.bg,a=atlasFor(bg),im=a.image;ctx.fillStyle=['#aebca4','#f3c9b2','#8ca997','#3e4771'][bg%4];ctx.fillRect(0,0,W,W);
  if(im.complete&&im.naturalWidth){const sw=im.naturalWidth/a.cols,sh=im.naturalHeight/a.rows;ctx.drawImage(im,(a.index%a.cols)*sw+2,Math.floor(a.index/a.cols)*sh+2,sw-4,sh-4,0,0,W,W)}
- const items=showSelection&&draftText.trim()&&scene.items.length<MAX?[...scene.items,makeItem('text',draftText,draftStyle)]:scene.items;
+ const items=scene.items;
  for(const q of items){ctx.save();ctx.translate(q.x*W,q.y*W);ctx.rotate(q.angle*Math.PI/180);ctx.textAlign='center';ctx.textBaseline='middle';
  const f=q.size*W;ctx.font=q.kind==='text'?'bold '+Math.round(f*.46)+'px Georgia, serif':Math.round(f)+'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
  ctx.shadowColor='#18222270';ctx.shadowBlur=q.kind==='text'?7:9;ctx.shadowOffsetY=3;ctx.fillStyle=q.color;
@@ -2169,16 +2309,19 @@ function draw(canvas=$('wiCanvas'),showSelection=true){
  }
 }
 function dims(q,ctx){const f=q.size*W;if(q.kind==='text'){ctx.font='bold '+Math.round(f*.46)+'px Georgia, serif';return [Math.min(W*.9,ctx.measureText(q.value).width)+24,f*.63+18]}return [f*1.12+12,f*1.12+12]}
-function hit(x,y){const canvas=$('wiCanvas');if(!canvas)return null;const ctx=canvas.getContext('2d');for(let i=scene.items.length-1;i>=0;i--){const q=scene.items[i],a=-q.angle*Math.PI/180,dx=(x-q.x)*W,dy=(y-q.y)*W,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a),[w,h]=dims(q,ctx);if(Math.abs(rx)<=w/2&&Math.abs(ry)<=h/2)return q}return null}
+function hit(x,y,touch=false){const canvas=$('wiCanvas');if(!canvas)return null;const ctx=canvas.getContext('2d');const r=canvas.getBoundingClientRect?.(),pad=touch&&r?.width?Math.min(36,9*W/r.width):0;let nearby=null,nearest=Infinity;
+ for(let i=scene.items.length-1;i>=0;i--){const q=scene.items[i],a=-q.angle*Math.PI/180,dx=(x-q.x)*W,dy=(y-q.y)*W,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a),[w,h]=dims(q,ctx),ox=Math.max(0,Math.abs(rx)-w/2),oy=Math.max(0,Math.abs(ry)-h/2);if(!ox&&!oy)return q;const distance=Math.hypot(ox,oy);if(pad&&distance<=pad&&distance<nearest){nearby=q;nearest=distance}}
+ return nearby;
+}
 function coords(e){const r=$('wiCanvas').getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}}
-function add(kind,value,style={}){if(scene.items.length>=MAX){status(T('Maximaal 80 elementen per wereld.','Maximum 80 elements per world.'));return false}change(()=>{const q=makeItem(kind,value,style);scene.items.push(q);selected=q.id});status(T('Sleep het element naar je favoriete plek.','Drag the element to your favorite spot.'));return true}
+function add(kind,value,style={}){if(!finishDraft())return false;if(scene.items.length>=MAX){status(T('Maximaal 80 elementen per wereld.','Maximum 80 elements per world.'));return false}change(()=>{const q=makeItem(kind,value,style);scene.items.push(q);selected=q.id});status(T('Sleep het element naar je favoriete plek.','Drag the element to your favorite spot.'));return true}
 function select(id){selected=id;sync()}
-function remove(){if(!current())return;change(()=>{scene.items=scene.items.filter(q=>q.id!==selected);selected=null})}
+function remove(){if(!current())return;if(selected===draftId){resetDraft();flushDraftSave()}change(()=>{scene.items=scene.items.filter(q=>q.id!==selected);selected=null})}
 function order(dir){const p=scene.items.findIndex(q=>q.id===selected);if(p<0)return;const to=clamp(p+dir,0,scene.items.length-1);if(to===p)return;change(()=>{const [q]=scene.items.splice(p,1);scene.items.splice(to,0,q)})}
-function sync(){if(!$('wiCanvas'))return;draw();const q=current();$('wiUndo').disabled=!undo.length;$('wiRedo').disabled=!redo.length;$('wiControls').disabled=!q;$('wiSelected').textContent=q?labelOf(q):T('Tik op een element om het te bewerken.','Tap an element to edit it.');$('wiSize').value=q?Math.round(q.size*100):15;$('wiAngle').value=q?q.angle:0;$('wiSizeValue').textContent=$('wiSize').value+'%';$('wiAngleValue').textContent=$('wiAngle').value+'°';$('wiColorRow').hidden=q?.kind!=='text';if(q?.kind==='text'){ $('wiEditWord').value=q.value;setStyleInputs('wiEdit',q); }document.querySelectorAll('#wiRoot [data-world]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.world===scene.bg)));const sel=$('wiLayers');sel.replaceChildren(new Option(T('Kies een element','Choose an element'),''));scene.items.forEach((q,i)=>sel.add(new Option((i+1)+'. '+labelOf(q),q.id)));sel.value=selected||'';if($('wiAddText'))$('wiAddText').disabled=!draftText.trim()||scene.items.length>=MAX}
-function updateLibrary(){const list=$('wiLibrary');if(!list)return;list.replaceChildren();if(!saved.length){const p=document.createElement('p');p.textContent=T('Hier verschijnen jouw bewaarde werelden.','Your saved worlds will appear here.');list.append(p);return}for(const s of saved){const row=document.createElement('div');row.className='wi-saved-row';const open=document.createElement('button');open.textContent=worlds[s.bg][1]+' '+(s.title||T('Mijn wereld','My world'));open.onclick=()=>{scene=copy(s);selected=null;undo=[];redo=[];editing=null;resetDraft();$('wiTitleInput').value=scene.title;commit();status(T('Wereld geopend.','World opened.'))};const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label',T('Verwijder bewaarde wereld','Delete saved world'));del.onclick=()=>{if(confirm(T('Deze bewaarde wereld verwijderen?','Delete this saved world?'))){saved=saved.filter(q=>q.id!==s.id);persist();updateLibrary()}};row.append(open,del);list.append(row)}}
-function saveWorld(){scene.title=$('wiTitleInput').value.trim().slice(0,60);if(!scene.title)scene.title=T('Mijn wereld','My world');$('wiTitleInput').value=scene.title;const existing=saved.findIndex(q=>q.id===scene.id);if(existing<0&&saved.length>=20){status(T('Je hebt 20 bewaarde werelden. Verwijder er één of download een afbeelding.','You have 20 saved worlds. Delete one or download a picture.'));return}if(existing>=0)saved[existing]=copy(scene);else saved.unshift(copy(scene));if(persist())status(T('Wereld bewaard op dit toestel.','World saved on this device.'));updateLibrary()}
-async function exportImage(share=false){if(exportBusy)return;exportBusy=true;try{const im=atlasFor(scene.bg).image;if(!im.complete||!im.naturalWidth)throw Error(T('Het landschap is nog niet geladen.','The landscape is not loaded yet.'));const canvas=document.createElement('canvas');canvas.width=canvas.height=W;draw(canvas,false);const blob=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('PNG export failed')),'image/png'));const name=(scene.title.trim()||'Wings-of-Imagination').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,70)+'-DLC1111.png';const f=new File([blob],name,{type:'image/png'});if(share&&navigator.canShare?.({files:[f]})&&navigator.share){await navigator.share({files:[f],title:scene.title||'Lior’s Wings of Imagination'});status(T('Afbeelding gedeeld.','Picture shared.'));return}
+function sync(){if(!$('wiCanvas'))return;draw();const q=current();$('wiUndo').disabled=!undo.length;$('wiRedo').disabled=!redo.length;$('wiControls').disabled=!q;$('wiSelected').textContent=q?labelOf(q):T('Tik op een element om het te bewerken.','Tap an element to edit it.');$('wiSize').value=q?Math.round(q.size*100):15;$('wiAngle').value=q?q.angle:0;$('wiSizeValue').textContent=$('wiSize').value+'%';$('wiAngleValue').textContent=$('wiAngle').value+'°';$('wiColorRow').hidden=q?.kind!=='text';if(q?.kind==='text'){ $('wiEditWord').value=q.value;setStyleInputs('wiEdit',q); }document.querySelectorAll('#wiRoot [data-world]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.world===scene.bg)));const sel=$('wiLayers');sel.replaceChildren(new Option(T('Kies een element','Choose an element'),''));scene.items.forEach((q,i)=>sel.add(new Option((i+1)+'. '+labelOf(q),q.id)));sel.value=selected||'';if($('wiAddText'))$('wiAddText').disabled=!draftText.trim()||(!draftId&&scene.items.length>=MAX)}
+function updateLibrary(){const list=$('wiLibrary');if(!list)return;list.replaceChildren();if(!saved.length){const p=document.createElement('p');p.textContent=T('Hier verschijnen jouw bewaarde werelden.','Your saved worlds will appear here.');list.append(p);return}for(const s of saved){const row=document.createElement('div');row.className='wi-saved-row';const open=document.createElement('button');open.textContent=worlds[s.bg][1]+' '+(s.title||T('Mijn wereld','My world'));open.onclick=()=>{flushDraftSave();scene=copy(s);selected=null;undo=[];redo=[];editing=null;resetDraft();$('wiTitleInput').value=scene.title;commit();status(T('Wereld geopend.','World opened.'))};const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label',T('Verwijder bewaarde wereld','Delete saved world'));del.onclick=()=>{if(confirm(T('Deze bewaarde wereld verwijderen?','Delete this saved world?'))){saved=saved.filter(q=>q.id!==s.id);persist();updateLibrary()}};row.append(open,del);list.append(row)}}
+function saveWorld(){if(!finishDraft()){status(T('Maak eerst ruimte voor je nieuwe tekst.','Make room for your new text first.'));return}scene.title=$('wiTitleInput').value.trim().slice(0,60);if(!scene.title)scene.title=T('Mijn wereld','My world');$('wiTitleInput').value=scene.title;const existing=saved.findIndex(q=>q.id===scene.id);if(existing<0&&saved.length>=20){status(T('Je hebt 20 bewaarde werelden. Verwijder er één of download een afbeelding.','You have 20 saved worlds. Delete one or download a picture.'));return}if(existing>=0)saved[existing]=copy(scene);else saved.unshift(copy(scene));if(persist())status(T('Wereld bewaard op dit toestel.','World saved on this device.'));updateLibrary()}
+async function exportImage(share=false){if(exportBusy)return;exportBusy=true;try{if(!finishDraft())throw Error(T('Maak eerst ruimte voor je nieuwe tekst.','Make room for your new text first.'));const im=atlasFor(scene.bg).image;if(!im.complete||!im.naturalWidth)throw Error(T('Het landschap is nog niet geladen.','The landscape is not loaded yet.'));const canvas=document.createElement('canvas');canvas.width=canvas.height=W;draw(canvas,false);const blob=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('PNG export failed')),'image/png'));const name=(scene.title.trim()||'Wings-of-Imagination').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,70)+'-DLC1111.png';const f=new File([blob],name,{type:'image/png'});if(share&&navigator.canShare?.({files:[f]})&&navigator.share){await navigator.share({files:[f],title:scene.title||'Lior’s Wings of Imagination'});status(T('Afbeelding gedeeld.','Picture shared.'));return}
  // The native bridge already supports PNG and the Android save dialog.
  if(window.DLCStudioSave){await window.DLCStudioSave(blob,name,status)}else{const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);status(T('Download aangevraagd.','Download requested.'))}if(share)status(T('Afbeelding opgeslagen of download aangevraagd; deel haar vanuit je galerij.','Picture saved or download requested; share it from your gallery.'))
  }catch(e){if(e.name!=='AbortError')status(T('Export mislukt: ','Export failed: ')+e.message)}finally{exportBusy=false}}
@@ -2190,43 +2333,48 @@ function styleMarkup(prefix){return `<label for="${prefix}Mode">${T('Letterkleur
 function showColorInputs(prefix,mode){for(let i=1;i<=3;i++){const el=$(prefix+'Wrap'+i);if(el)el.hidden=mode==='rainbow'||(i===2&&mode==='solid')||(i===3&&mode!=='three')}}
 function setStyleInputs(prefix,q){if(!$(prefix+'Mode'))return;const c=textStyle(q);$(prefix+'Mode').value=c.colorMode;$(prefix+'C1').value=c.color;$(prefix+'C2').value=c.color2;$(prefix+'C3').value=c.color3;showColorInputs(prefix,c.colorMode)}
 function readStyleInputs(prefix){return textStyle({colorMode:$(prefix+'Mode').value,color:$(prefix+'C1').value,color2:$(prefix+'C2').value,color3:$(prefix+'C3').value})}
-function updateDraftPreview(){const p=$('wiTextPreview');if(!p)return;const ctx=p.getContext('2d');ctx.clearRect(0,0,p.width,p.height);ctx.save();ctx.translate(p.width/2,p.height/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px Georgia, serif';const q={...draftStyle,value:draftText||T('Jouw tekst','Your text')};ctx.fillStyle=fillFor(ctx,q,31);ctx.lineWidth=2;ctx.strokeStyle='#352b43';ctx.strokeText(q.value,0,0,p.width-18);ctx.fillText(q.value,0,0,p.width-18);ctx.restore();$('wiAddText').disabled=!draftText.trim()||scene.items.length>=MAX;drawSoon()}
+function updateDraftPreview(){const p=$('wiTextPreview');if(!p)return;const ctx=p.getContext('2d');ctx.clearRect(0,0,p.width,p.height);ctx.save();ctx.translate(p.width/2,p.height/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 31px Georgia, serif';const q={...draftStyle,value:draftText||T('Jouw tekst','Your text')};ctx.fillStyle=fillFor(ctx,q,31);ctx.lineWidth=2;ctx.strokeStyle='#352b43';ctx.strokeText(q.value,0,0,p.width-18);ctx.fillText(q.value,0,0,p.width-18);ctx.restore();$('wiAddText').disabled=!draftText.trim()||(!draftId&&scene.items.length>=MAX);drawSoon()}
 function bindStyle(prefix,fn){for(const key of ['Mode','C1','C2','C3']){const el=$(prefix+key);el.oninput=()=>{const v=readStyleInputs(prefix);showColorInputs(prefix,v.colorMode);fn(v,false,key)};el.onchange=()=>{const v=readStyleInputs(prefix);showColorInputs(prefix,v.colorMode);fn(v,true,key)};el.onblur=()=>{if(editing===prefix+key){editing=null;commit()}}}}
+function bindDrag(canvas){
+ canvas.onpointerdown=e=>{if(drag||(e.pointerType==='mouse'&&e.button!==0))return;const p=coords(e);finishDraft();const q=hit(p.x,p.y,e.pointerType!=='mouse');if(!q){select(null);return}e.preventDefault();selected=q.id;drag={id:e.pointerId,item:q.id,x:p.x-q.x,y:p.y-q.y,start:copy(scene),moved:false};sync();try{canvas.setPointerCapture(e.pointerId)}catch(_){}};
+
+ canvas.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;e.preventDefault();const q=scene.items.find(item=>item.id===drag.item);if(!q)return;const p=coords(e),x=clamp(p.x-drag.x,0,1),y=clamp(p.y-drag.y,0,1);if(x!==q.x||y!==q.y){q.x=x;q.y=y;drag.moved=true;draw()}};
+ const end=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.moved){undo.push(drag.start);if(undo.length>60)undo.shift();redo=[]}drag=null;commit()};canvas.onpointerup=end;canvas.onpointercancel=end;canvas.onlostpointercapture=end;
+}
 function mount(){
  v.innerHTML='<section id="wiRoot" translate="no"></section>';const root=$('wiRoot');for(const [name,src] of [['--wi-atlas',art.src],['--wi-atlas-a',artA.src],['--wi-atlas-b',artB.src],['--wi-panel-art',panelArt]])root.style.setProperty(name,'url("'+src+'")');root.innerHTML=`
  <header class="wi-hero"><button class="wi-back" id="wiBack">← ${T('Light Garden','Light Garden')}</button><div class="wi-wing">🪽</div><h2>Lior’s Wings of Imagination</h2><p>${T('Een wereld van jou. Maak haar zoals jij wilt.','A world of your own. Make it your way.')}</p><small>DLC1111 × Lior</small></header>
  <section class="wi-panel"><h3>${T('Kies je landschap','Choose your landscape')}</h3><div class="wi-worlds">${worlds.slice(0,4).map((w,i)=>worldButton(i)).join('')}</div><details class="wi-more" id="wiMoreWorlds" ${scene.bg>=4?'open':''}><summary>✨ ${T('12 nieuwe landschappen','12 new landscapes')}</summary><div class="wi-worlds">${worlds.slice(4).map((w,i)=>worldButton(i+4)).join('')}</div></details></section>
  <section class="wi-panel wi-studio"><div class="wi-canvas-wrap"><canvas id="wiCanvas" width="1080" height="1080" tabindex="0" aria-label="${T('Jouw wereld: sleep elementen om ze te verplaatsen','Your world: drag elements to move them')}"></canvas></div><div class="wi-row"><button id="wiUndo">↶ ${T('Ongedaan','Undo')}</button><button id="wiRedo">↷ ${T('Opnieuw','Redo')}</button><button id="wiNew">＋ ${T('Nieuw','New')}</button></div><div class="wi-name"><label for="wiTitleInput">${T('Naam van je wereld','Name your world')}</label><input id="wiTitleInput" maxlength="60" placeholder="${T('Mijn eigen wereld','My own world')}"></div></section>
  <section class="wi-panel"><h3>${T('Versier je wereld','Decorate your world')}</h3><p class="wi-help">${T('Tik om toe te voegen. Sleep over het landschap om te verplaatsen.','Tap to add. Drag on the landscape to move.')}</p>
- <div class="wi-text-editor"><label for="wiWord">${T('Schrijf jouw tekst','Write your text')}</label><input id="wiWord" maxlength="60" placeholder="${T('Jouw eigen tekst…','Your own text…')}" aria-label="${T('Jouw eigen tekst','Your own text')}">${styleMarkup('wiDraft')}<label>${T('Direct voorbeeld','Live preview')}</label><canvas id="wiTextPreview" width="360" height="70" aria-label="${T('Live tekstvoorbeeld','Live text preview')}"></canvas><div class="wi-row"><button id="wiAddText">＋ ${T('Tekst toevoegen','Add text')}</button><button id="wiView">↑ ${T('Bekijk mijn wereld','View my world')}</button></div></div>
- <h3 class="wi-sticker-heading">🪽 Lior’s Little Lights</h3><p class="wi-help">${T('24 eigen emotie-stickers','24 original emotion stickers')}</p><div class="wi-palette wi-originals">${originals.map(([id,n,l])=>`<button data-original="${id}" title="${T(n,l)}" aria-label="${T(n,l)}"><img alt="" src="${stickerArt(id).toDataURL('image/png')}"><span>${T(n,l)}</span></button>`).join('')}</div>
+ <div class="wi-text-editor"><label for="wiWord">${T('Schrijf jouw tekst','Write your text')}</label><p class="wi-help">${T('Je tekst staat direct in je wereld. Sleep hem met je vinger of tik op Tekst klaar.','Your text appears in your world instantly. Drag it with your finger or tap Finish text.')}</p><input id="wiWord" maxlength="60" placeholder="${T('Jouw eigen tekst…','Your own text…')}" aria-label="${T('Jouw eigen tekst','Your own text')}">${styleMarkup('wiDraft')}<label>${T('Direct voorbeeld','Live preview')}</label><canvas id="wiTextPreview" width="360" height="70" aria-label="${T('Live tekstvoorbeeld','Live text preview')}"></canvas><div class="wi-row"><button id="wiAddText">✓ ${T('Tekst klaar','Finish text')}</button><button id="wiView">↑ ${T('Bekijk mijn wereld','View my world')}</button></div></div>
+ <div class="wi-dexter-collection"><h3>🥥 Dexter’s Coconut Adventures</h3><div class="wi-row"><button id="wiDexterMotion" aria-pressed="false">Ⅱ ${T('Animaties pauzeren','Pause animations')}</button></div><p class="wi-help">${T('Kies een bewegende Dexter en sleep hem naar je favoriete plek.','Choose an animated Dexter and drag him to your favorite spot.')}</p><div class="wi-dexter-grid">${dexterPoses.map(([id,n,l])=>`<button data-original="${id}" title="${T(n,l)}" aria-label="${T(n,l)}"><canvas width="96" height="96" data-dexter-preview="${id}" aria-hidden="true"></canvas><span>${T(n,l)}</span></button>`).join('')}</div></div>
+ <h3 class="wi-sticker-heading">🪽 Lior’s Little Lights</h3><p class="wi-help">${T('24 eigen emotie-stickers','24 original emotion stickers')}</p><div class="wi-palette wi-originals">${classicOriginals.map(([id,n,l])=>`<button data-original="${id}" title="${T(n,l)}" aria-label="${T(n,l)}"><img alt="" src="${stickerArt(id).toDataURL('image/png')}"><span>${T(n,l)}</span></button>`).join('')}</div>
  <details class="wi-more"><summary>${T('Alle andere versieringen','All other decorations')} (${palette.length})</summary><div class="wi-palette">${palette.map(([e,n,l],i)=>`<button data-sticker="${i}" title="${T(n,l)}" aria-label="${T(n,l)}">${e}</button>`).join('')}</div></details></section>
  <section class="wi-panel"><h3>${T('Bewerk element','Edit element')}</h3><select id="wiLayers" aria-label="${T('Selecteer element','Select element')}"></select><p id="wiSelected" class="wi-help"></p><fieldset id="wiControls"><label>${T('Grootte','Size')} <output id="wiSizeValue"></output><input type="range" id="wiSize" min="4" max="45" value="15"></label><label>${T('Draaien','Rotate')} <output id="wiAngleValue"></output><input type="range" id="wiAngle" min="-180" max="180" value="0"></label><div id="wiColorRow" hidden><label for="wiEditWord">${T('Tekst aanpassen','Edit text')}</label><input id="wiEditWord" maxlength="60">${styleMarkup('wiEdit')}</div><div class="wi-row"><button id="wiBackLayer">↓ ${T('Naar achter','Send back')}</button><button id="wiFrontLayer">↑ ${T('Naar voor','Bring forward')}</button><button id="wiDelete">× ${T('Verwijder','Remove')}</button></div></fieldset></section>
  <section class="wi-panel"><h3>♫ ${T('Rustige klanken','Gentle sounds')}</h3><div class="wi-row"><select id="wiSound" aria-label="${T('Kies klanken','Choose sounds')}"><option value="light">Light Garden</option><option value="moon">Moonlight</option></select><button id="wiMusicPlay">▶ ${T('Speel','Play')}</button></div><label>${T('Volume','Volume')}<input type="range" id="wiVolume" min="0" max="100" value="35"></label></section>
  <section class="wi-panel"><h3>${T('Jouw creatie','Your creation')}</h3><div class="wi-row"><button id="wiSave">♡ ${T('Bewaar wereld','Save world')}</button><button id="wiDownload">↓ PNG</button><button id="wiShare">↗ ${T('Deel','Share')}</button></div><p id="wiStatus" role="status" aria-live="polite"></p><h3>${T('Mijn werelden','My worlds')}</h3><div id="wiLibrary"></div><small>${T('Je werelden blijven op dit toestel. Download je kunstwerk voor een aparte kopie.','Your worlds stay on this device. Download your artwork for a separate copy.')}</small></section>
  <footer>Perfection in imperfection. 🪽</footer>`;
  $('wiTitleInput').value=scene.title;const canvas=$('wiCanvas');
- root.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{if(scene.bg!==+b.dataset.world)change(()=>{scene.bg=+b.dataset.world})});root.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>add('emoji',palette[+b.dataset.sticker][0]));root.querySelectorAll('[data-original]').forEach(b=>b.onclick=()=>add('original',b.dataset.original));
- $('wiBack').onclick=()=>go('liorgarden');$('wiView').onclick=()=>canvas.scrollIntoView({behavior:'smooth',block:'center'});$('wiTitleInput').oninput=e=>{scene.title=e.target.value.slice(0,60);persist()};
- $('wiWord').value=draftText;setStyleInputs('wiDraft',draftStyle);$('wiWord').oninput=e=>{draftText=e.target.value.slice(0,60);updateDraftPreview()};bindStyle('wiDraft',v=>{draftStyle=v;updateDraftPreview()});
- $('wiAddText').onclick=()=>{const value=$('wiWord').value.trim();if(!value)return;const keep=draftText;draftText='';if(add('text',value,draftStyle)){resetDraft();canvas.scrollIntoView({behavior:'smooth',block:'center'})}else{draftText=keep;updateDraftPreview()}};$('wiWord').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('wiAddText').click()}};
- $('wiEditWord').oninput=e=>{const q=current();if(q?.kind!=='text')return;if(editing!=='wiEditWord'){snapshot();editing='wiEditWord'}q.value=e.target.value.slice(0,60);drawSoon()};
+ root.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{if(scene.bg!==+b.dataset.world&&finishDraft())change(()=>{scene.bg=+b.dataset.world})});root.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>add('emoji',palette[+b.dataset.sticker][0]));root.querySelectorAll('[data-original]').forEach(b=>b.onclick=()=>add('original',b.dataset.original));
+ $('wiBack').onclick=()=>{finishDraft();go('liorgarden')};$('wiView').onclick=()=>{finishDraft();canvas.scrollIntoView({behavior:'smooth',block:'center'})};$('wiTitleInput').oninput=e=>{scene.title=e.target.value.slice(0,60);persist()};
+ $('wiWord').value=draftText;setStyleInputs('wiDraft',draftStyle);$('wiWord').oninput=e=>liveText(e.target.value);bindStyle('wiDraft',v=>liveText(draftText,v));
+ $('wiAddText').onclick=()=>{if(draftText.trim()&&finishDraft())canvas.scrollIntoView({behavior:'smooth',block:'center'})};$('wiWord').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('wiAddText').click()}};
+ $('wiEditWord').onfocus=()=>finishDraft();$('wiEditWord').oninput=e=>{const q=current();if(q?.kind!=='text')return;if(editing!=='wiEditWord'){snapshot();editing='wiEditWord'}q.value=e.target.value.slice(0,60);drawSoon()};
  $('wiEditWord').onchange=$('wiEditWord').onblur=()=>{if(editing==='wiEditWord'){editing=null;commit()}};
- bindStyle('wiEdit',(style,done,key)=>{const q=current();if(q?.kind!=='text')return;const id='wiEdit'+key;if(editing!==id){if(Object.keys(style).every(k=>style[k]===q[k]))return;snapshot();editing=id}Object.assign(q,style);if(done){editing=null;commit()}else drawSoon()});
- $('wiNew').onclick=()=>{if(scene.items.length&&!confirm(T('Een nieuwe wereld beginnen? Bewaar eerst je huidige wereld als je die wilt houden.','Start a new world? Save the current world first if you want to keep it.')))return;resetDraft();change(()=>{scene=blank();selected=null});$('wiTitleInput').value='';status(T('Nieuwe wereld klaar.','New world ready.'))};
- $('wiUndo').onclick=()=>{if(!undo.length)return;redo.push(copy(scene));scene=undo.pop();selected=null;$('wiTitleInput').value=scene.title;commit()};$('wiRedo').onclick=()=>{if(!redo.length)return;undo.push(copy(scene));scene=redo.pop();selected=null;$('wiTitleInput').value=scene.title;commit()};
- $('wiLayers').onchange=e=>select(e.target.value||null);$('wiDelete').onclick=remove;$('wiBackLayer').onclick=()=>order(-1);$('wiFrontLayer').onclick=()=>order(1);
+ for(const suffix of ['Mode','C1','C2','C3'])$('wiEdit'+suffix).onfocus=()=>finishDraft();bindStyle('wiEdit',(style,done,key)=>{const q=current();if(q?.kind!=='text')return;const id='wiEdit'+key;if(editing!==id){if(Object.keys(style).every(k=>style[k]===q[k]))return;snapshot();editing=id}Object.assign(q,style);if(done){editing=null;commit()}else drawSoon()});
+ $('wiNew').onclick=()=>{if((scene.items.length||draftText.trim())&&!confirm(T('Een nieuwe wereld beginnen? Bewaar eerst je huidige wereld als je die wilt houden.','Start a new world? Save the current world first if you want to keep it.')))return;flushDraftSave();resetDraft();change(()=>{scene=blank();selected=null});$('wiTitleInput').value='';status(T('Nieuwe wereld klaar.','New world ready.'))};
+ $('wiUndo').onclick=()=>{finishDraft();resetDraft();if(!undo.length)return;redo.push(copy(scene));scene=undo.pop();selected=null;$('wiTitleInput').value=scene.title;commit()};$('wiRedo').onclick=()=>{finishDraft();resetDraft();if(!redo.length)return;undo.push(copy(scene));scene=redo.pop();selected=null;$('wiTitleInput').value=scene.title;commit()};
+ $('wiLayers').onchange=e=>{const id=e.target.value||null;finishDraft();select(id)};$('wiDelete').onclick=remove;$('wiBackLayer').onclick=()=>order(-1);$('wiFrontLayer').onclick=()=>order(1);
  for(const [id,key,convert] of [['wiSize','size',v=>+v/100],['wiAngle','angle',v=>+v]]){const el=$(id);el.oninput=()=>{const q=current();if(!q)return;if(editing!==id){snapshot();editing=id}q[key]=convert(el.value);draw();$('wiSizeValue').textContent=$('wiSize').value+'%';$('wiAngleValue').textContent=$('wiAngle').value+'°'};el.onchange=()=>{editing=null;commit()};el.onblur=()=>{if(editing===id){editing=null;commit()}}}
- canvas.onpointerdown=e=>{if(drag||e.button!==0)return;const p=coords(e),q=hit(p.x,p.y);if(!q){select(null);return}e.preventDefault();selected=q.id;sync();drag={id:e.pointerId,x:p.x-q.x,y:p.y-q.y,start:copy(scene),moved:false};canvas.setPointerCapture(e.pointerId)};
- canvas.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const q=current();if(!q)return;const p=coords(e),x=clamp(p.x-drag.x,0,1),y=clamp(p.y-drag.y,0,1);if(x!==q.x||y!==q.y){q.x=x;q.y=y;drag.moved=true;draw()}};
- const end=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.moved){undo.push(drag.start);if(undo.length>60)undo.shift();redo=[]}drag=null;commit()};canvas.onpointerup=end;canvas.onpointercancel=end;canvas.onlostpointercapture=end;
+ bindDrag(canvas);
  canvas.onkeydown=e=>{const q=current();if(!q)return;const m={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(m){e.preventDefault();change(()=>{q.x=clamp(q.x+m[0],0,1);q.y=clamp(q.y+m[1],0,1)})}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove()}};
  $('wiMusicPlay').onclick=toggleMusic;$('wiSound').onchange=()=>{musicIndex=0};$('wiVolume').oninput=e=>{if(musicMaster)musicMaster.gain.setTargetAtTime(+e.target.value/100*.65,context.currentTime,.08)};
  $('wiSave').onclick=saveWorld;$('wiDownload').onclick=()=>exportImage(false);$('wiShare').onclick=()=>exportImage(true);
- sync();updateLibrary();updateDraftPreview();for(const im of [art,artA,artB]){im.onload=()=>draw();im.onerror=()=>status(T('Landschap kon niet worden geladen.','Landscape could not be loaded.'))}
+ $('wiDexterMotion').onclick=toggleDexter;if(dexterPaused){$('wiDexterMotion').textContent='▶ '+T('Animaties starten','Play animations');$('wiDexterMotion').setAttribute('aria-pressed','true')}paintDexterPreviews(true);startDexter();sync();updateLibrary();updateDraftPreview();for(const im of [art,artA,artB]){im.onload=()=>draw();im.onerror=()=>status(T('Landschap kon niet worden geladen.','Landscape could not be loaded.'))}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMusic()});
-const oldRender=render;render=function(){if(page==='liorwings'&&$('wiRoot')&&$('wiRoot').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName))return;if($('wiRoot')&&(page!=='liorwings'||context))stopMusic();oldRender();if(page==='liorwings')mount()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){flushDraftSave();stopMusic();stopDexter()}else if($('wiRoot'))startDexter()});window.addEventListener('pagehide',()=>{flushDraftSave();stopDexter()});
+const oldRender=render;render=function(){if(page==='liorwings'&&$('wiRoot')&&(drag||($('wiRoot').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))))return;if($('wiRoot')&&page!=='liorwings'){finishDraft();flushDraftSave();drag=null;stopDexter();}if($('wiRoot')&&(page!=='liorwings'||context))stopMusic();oldRender();if(page==='liorwings')mount()};
 })();
 
 </script>
