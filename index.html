@@ -1021,28 +1021,28 @@ window.DLCStudioLanguage={encode,decode};
 let aiModule;
 async function cutout(src,status){status(T('AI-model laden… Eerste keer internet nodig.','Loading AI model… Internet needed on first use.'));aiModule=aiModule||import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm').catch(e=>{aiModule=null;throw e});const m=await aiModule, blob=await(await fetch(src)).blob();return fileData(await (m.removeBackground||m.default)(blob,{device:'cpu',model:'isnet_quint8',progress:(key,cur,total)=>{if(total)status('AI '+Math.round(cur/total*100)+'%')}}))}
 let transferBusy=false;
-async function saveFile(blob,name,status=()=>{}){
+async function saveFile(blob,name,status=()=>{},options={}){
  if(transferBusy)throw Error(T('Er wordt al een bestand opgeslagen.','Another export is in progress.'));
  transferBusy=true;
  try{
-  const bridge=window.DLCFileNative;
+  const bridge=window.DLCFileNative, gallery=options.target==='gallery'&&blob.type.startsWith('image/');
   if(bridge&&typeof bridge.postMessage==='function'){
    const id=uid();let wait,timeout;
    const reply=e=>{try{const d=JSON.parse(e.data);if(d.id!==id||!wait)return;const w=wait;wait=null;clearTimeout(timeout);if(d.state==='error')w.reject(Error(d.detail||'Save failed'));else if(d.state==='cancelled')w.reject(new DOMException('Save cancelled','AbortError'));else w.resolve(d)}catch(_){}};
    bridge.onmessage=reply;
    const send=(data,ms=120000)=>new Promise((resolve,reject)=>{wait={resolve,reject};timeout=setTimeout(()=>{wait=null;reject(Error('Android save timed out'))},ms);try{bridge.postMessage(JSON.stringify({...data,id}))}catch(e){clearTimeout(timeout);wait=null;reject(e)}});
    try{
-    status(T('Kies in Android de opslaglocatie, bijvoorbeeld Downloads.','Choose a location in Android, such as Downloads.'));
-    const ready=await send({action:'begin',mime:blob.type,name,size:blob.size},600000);
+    status(gallery?T('PNG opslaan. Als de kiezer opent, kies Pictures of Afbeeldingen en tik op Opslaan.','Saving PNG. If the picker opens, choose Pictures and tap Save.'):T('Kies in Android de opslaglocatie, bijvoorbeeld Downloads.','Choose a location in Android, such as Downloads.'));
+    const ready=await send({action:'begin',mime:blob.type,name,size:blob.size,target:gallery?'gallery':'document'},600000);
     if(ready.state!=='ready')throw Error('Unexpected response');
     for(let offset=0;offset<blob.size;){const data=(await fileData(blob.slice(offset,offset+196608))).split(',')[1];const next=Math.min(offset+196608,blob.size);const ack=await send({action:'chunk',offset,data});if(ack.state!=='ack'||Number(ack.detail)!==next)throw Error('Incomplete file write');offset=next;status(T('Opslaan ','Saving ')+Math.floor(offset/Math.max(1,blob.size)*100)+'%')}
-    const done=await send({action:'end'});if(done.state!=='saved')throw Error('Save not confirmed');status(T('Opgeslagen: ','Saved: ')+name);return true;
+    const done=await send({action:'end'});if(done.state!=='saved')throw Error('Save not confirmed');status(done.detail?T('Opgeslagen: ','Saved: ')+done.detail:T('Opgeslagen in de gekozen map: ','Saved in the selected folder: ')+name);return true;
    }catch(e){try{bridge.postMessage(JSON.stringify({action:'abort',id}))}catch(_){}throw e}finally{clearTimeout(timeout);bridge.onmessage=null}
   }
   if(typeof showSaveFilePicker==='function'){
    const ext='.'+name.split('.').pop(), handle=await showSaveFilePicker({suggestedName:name,types:[{description:name,accept:{[blob.type]:[ext]}}]});const w=await handle.createWritable();try{await w.write(blob);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}status(T('Opgeslagen: ','Saved: ')+name);return true
   }
-  const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);status(T('Download aangevraagd; controleer Downloads. Voor Android is de nieuwe APK nodig.','Download requested; check Downloads. Android requires the updated APK.'));return false;
+  const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);status(T('Download aangevraagd; controleer Downloads. Voor directe galerijopslag in de Android-app is de nieuwe APK nodig.','Download requested; check Downloads. Direct gallery saving in the Android app requires the updated APK.'));return false;
  }finally{transferBusy=false}
 }
 window.DLCStudioSave=saveFile;
@@ -2053,6 +2053,11 @@ html body main #view #wiRoot .wi-dexter-grid canvas{width:100%!important;max-wid
 html body main #view #wiRoot .wi-dexter-grid span{font:600 10px/1.2 system-ui,sans-serif!important;overflow-wrap:anywhere;white-space:normal;text-align:center;color:#49374e!important;text-shadow:none!important;-webkit-text-fill-color:#49374e!important}
 @media(min-width:560px){#wiRoot .wi-dexter-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+#wiRoot .wi-png-box{margin:8px 0;padding:10px;border:1px solid #d5ab78;border-radius:12px;background:#fff9eede}
+#wiRoot .wi-png-box img{display:block;width:100%;height:auto;border-radius:9px}
+html body main #view #wiRoot .wi-png-link{display:block;text-align:center;padding:11px 6px;margin:9px 0;border:1px solid #d3ae79;border-radius:10px;background:#fae7e2;color:#874064!important;font-weight:700;overflow-wrap:anywhere}
+#wiRoot #wiExportStatus{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+
 </style>
 <script id="dlc-lior-wings-js">
 (()=>{
@@ -2290,6 +2295,11 @@ function drawSoon(){if(draftDrawPending)return;draftDrawPending=true;requestAnim
 let stored;try{stored=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(_){stored={}}
 let scene=cleanScene(stored?.draft),saved=(Array.isArray(stored?.saved)?stored.saved:[]).slice(0,20).map(cleanScene),selected=null,undo=[],redo=[],drag=null,editing=null,context=null,musicTimer=null,musicMaster=null,musicNodes=new Set(),musicIndex=0,exportBusy=false;
 function status(s){const el=$('wiStatus');if(el)el.textContent=s}
+let lastPng=null,lastExportMessage='';
+function exportStatus(message){lastExportMessage=message;const el=$('wiExportStatus');if(el)el.textContent=message}
+function syncPngPreview(){const box=$('wiPngBox'),img=$('wiPngPreview'),link=$('wiPngLink');if(!box||!img||!link)return;box.hidden=!lastPng;if(lastPng){img.src=lastPng.url;link.href=lastPng.url;link.download=lastPng.name;link.textContent=T('Download PNG opnieuw','Download PNG again')+' · '+lastPng.name}if($('wiExportStatus'))$('wiExportStatus').textContent=lastExportMessage}
+function rememberPng(blob,name){if(lastPng)URL.revokeObjectURL(lastPng.url);lastPng={blob,name,url:URL.createObjectURL(blob)};syncPngPreview()}
+
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({draft:scene,saved}));return true}catch(_){status(T('Lokale opslag is vol of niet beschikbaar. Download je afbeelding om haar te bewaren.','Local storage is full or unavailable. Download your picture to keep it.'));return false}}
 function snapshot(){undo.push(copy(scene));if(undo.length>60)undo.shift();redo=[]}
 function commit(){persist();sync()}
@@ -2321,10 +2331,31 @@ function order(dir){const p=scene.items.findIndex(q=>q.id===selected);if(p<0)ret
 function sync(){if(!$('wiCanvas'))return;draw();const q=current();$('wiUndo').disabled=!undo.length;$('wiRedo').disabled=!redo.length;$('wiControls').disabled=!q;$('wiSelected').textContent=q?labelOf(q):T('Tik op een element om het te bewerken.','Tap an element to edit it.');$('wiSize').value=q?Math.round(q.size*100):15;$('wiAngle').value=q?q.angle:0;$('wiSizeValue').textContent=$('wiSize').value+'%';$('wiAngleValue').textContent=$('wiAngle').value+'°';$('wiColorRow').hidden=q?.kind!=='text';if(q?.kind==='text'){ $('wiEditWord').value=q.value;setStyleInputs('wiEdit',q); }document.querySelectorAll('#wiRoot [data-world]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.world===scene.bg)));const sel=$('wiLayers');sel.replaceChildren(new Option(T('Kies een element','Choose an element'),''));scene.items.forEach((q,i)=>sel.add(new Option((i+1)+'. '+labelOf(q),q.id)));sel.value=selected||'';if($('wiAddText'))$('wiAddText').disabled=!draftText.trim()||(!draftId&&scene.items.length>=MAX)}
 function updateLibrary(){const list=$('wiLibrary');if(!list)return;list.replaceChildren();if(!saved.length){const p=document.createElement('p');p.textContent=T('Hier verschijnen jouw bewaarde werelden.','Your saved worlds will appear here.');list.append(p);return}for(const s of saved){const row=document.createElement('div');row.className='wi-saved-row';const open=document.createElement('button');open.textContent=worlds[s.bg][1]+' '+(s.title||T('Mijn wereld','My world'));open.onclick=()=>{flushDraftSave();scene=copy(s);selected=null;undo=[];redo=[];editing=null;resetDraft();$('wiTitleInput').value=scene.title;commit();status(T('Wereld geopend.','World opened.'))};const del=document.createElement('button');del.textContent='×';del.setAttribute('aria-label',T('Verwijder bewaarde wereld','Delete saved world'));del.onclick=()=>{if(confirm(T('Deze bewaarde wereld verwijderen?','Delete this saved world?'))){saved=saved.filter(q=>q.id!==s.id);persist();updateLibrary()}};row.append(open,del);list.append(row)}}
 function saveWorld(){if(!finishDraft()){status(T('Maak eerst ruimte voor je nieuwe tekst.','Make room for your new text first.'));return}scene.title=$('wiTitleInput').value.trim().slice(0,60);if(!scene.title)scene.title=T('Mijn wereld','My world');$('wiTitleInput').value=scene.title;const existing=saved.findIndex(q=>q.id===scene.id);if(existing<0&&saved.length>=20){status(T('Je hebt 20 bewaarde werelden. Verwijder er één of download een afbeelding.','You have 20 saved worlds. Delete one or download a picture.'));return}if(existing>=0)saved[existing]=copy(scene);else saved.unshift(copy(scene));if(persist())status(T('Wereld bewaard op dit toestel.','World saved on this device.'));updateLibrary()}
-async function exportImage(share=false){if(exportBusy)return;exportBusy=true;try{if(!finishDraft())throw Error(T('Maak eerst ruimte voor je nieuwe tekst.','Make room for your new text first.'));const im=atlasFor(scene.bg).image;if(!im.complete||!im.naturalWidth)throw Error(T('Het landschap is nog niet geladen.','The landscape is not loaded yet.'));const canvas=document.createElement('canvas');canvas.width=canvas.height=W;draw(canvas,false);const blob=await new Promise((ok,no)=>canvas.toBlob(b=>b?ok(b):no(Error('PNG export failed')),'image/png'));const name=(scene.title.trim()||'Wings-of-Imagination').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,70)+'-DLC1111.png';const f=new File([blob],name,{type:'image/png'});if(share&&navigator.canShare?.({files:[f]})&&navigator.share){await navigator.share({files:[f],title:scene.title||'Lior’s Wings of Imagination'});status(T('Afbeelding gedeeld.','Picture shared.'));return}
- // The native bridge already supports PNG and the Android save dialog.
- if(window.DLCStudioSave){await window.DLCStudioSave(blob,name,status)}else{const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),120000);status(T('Download aangevraagd.','Download requested.'))}if(share)status(T('Afbeelding opgeslagen of download aangevraagd; deel haar vanuit je galerij.','Picture saved or download requested; share it from your gallery.'))
- }catch(e){if(e.name!=='AbortError')status(T('Export mislukt: ','Export failed: ')+e.message)}finally{exportBusy=false}}
+async function exportImage(share=false){
+ if(exportBusy)return;exportBusy=true;
+ try{
+  exportStatus(T('PNG voorbereiden…','Preparing PNG…'));
+  if(!finishDraft())throw Error(T('Maak eerst ruimte voor je nieuwe tekst.','Make room for your new text first.'));
+  const im=atlasFor(scene.bg).image;if(!im.complete||!im.naturalWidth)throw Error(T('Het landschap is nog niet geladen.','The landscape is not loaded yet.'));
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=W;draw(canvas,false);
+  const blob=await new Promise((ok,no)=>canvas.toBlob(b=>b&&b.size?ok(b):no(Error('PNG export failed')),'image/png'));
+  const name=(scene.title.trim()||'Wings-of-Imagination').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,70)+'-DLC1111.png';
+  rememberPng(blob,name);
+  const f=new File([blob],name,{type:'image/png'});
+  if(share&&navigator.canShare?.({files:[f]})&&navigator.share){
+   try{await navigator.share({files:[f],title:scene.title||'Lior’s Wings of Imagination'});exportStatus(T('Afbeelding gedeeld. Delen is niet hetzelfde als opslaan.','Picture shared. Sharing is not the same as saving.'));return}
+   catch(e){if(e.name==='AbortError')throw e;exportStatus(T('Delen niet beschikbaar. Kies opslag.','Sharing unavailable. Choose a save location.'))}
+  }
+  if(window.DLCStudioSave){
+   const ok=await window.DLCStudioSave(blob,name,exportStatus,{target:'gallery'});
+   if(!ok)exportStatus(T('PNG is klaar. Als het bestand ontbreekt, tik op Download PNG opnieuw of open de app in Chrome.','PNG is ready. If the file is missing, tap Download PNG again or open the app in Chrome.'));
+  }else{
+   const a=document.createElement('a');a.href=lastPng.url;a.download=name;document.body.append(a);a.click();a.remove();
+   exportStatus(T('Download aangevraagd; controleer Downloads. Indien nodig, tik hieronder opnieuw.','Download requested; check Downloads. If necessary, tap again below.'));
+  }
+ }catch(e){if(e.name==='AbortError')exportStatus(T('Opslaan of delen geannuleerd. Je PNG blijft hieronder klaarstaan.','Save or share cancelled. Your PNG remains ready below.'));else exportStatus(T('Opslaan mislukt: ','Unable to save: ')+e.message+(lastPng?T(' — de PNG staat hieronder klaar.',' — the PNG is ready below.'):''));
+ }finally{exportBusy=false}
+}
 function stopMusic(){clearInterval(musicTimer);musicTimer=null;for(const o of musicNodes){try{o.stop()}catch(_){} }musicNodes.clear();if(musicMaster){try{musicMaster.disconnect()}catch(_){}musicMaster=null}if(context){try{context.close().catch(()=>{})}catch(_){}context=null}if($('wiMusicPlay'))$('wiMusicPlay').textContent='▶ '+T('Speel','Play')}
 function playNote(midi,at,level,dur){if(!context||!musicMaster)return;const o=context.createOscillator(),g=context.createGain();o.type='sine';o.frequency.value=440*2**((midi-69)/12);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.18);g.gain.exponentialRampToValueAtTime(.0001,at+dur);o.connect(g);g.connect(musicMaster);musicNodes.add(o);o.onended=()=>{musicNodes.delete(o);o.disconnect();g.disconnect()};o.start(at);o.stop(at+dur+.03)}
 function phrase(){if(!context||context.state!=='running')return;const moon=$('wiSound')?.value==='moon',chords=moon?[[57,60,64,69],[53,57,60,65],[60,64,67,72],[55,59,62,67]]:[[60,64,67,71],[57,60,64,67],[53,57,60,64],[55,59,62,69]],ch=chords[musicIndex++%chords.length],at=context.currentTime+.06;ch.forEach((n,i)=>playNote(n,at+i*.48,.12,3.8));playNote(ch[0]-12,at,.13,4.2);playNote(ch[2]+12,at+2.25,.04,2.4)}
@@ -2353,7 +2384,7 @@ function mount(){
  <details class="wi-more"><summary>${T('Alle andere versieringen','All other decorations')} (${palette.length})</summary><div class="wi-palette">${palette.map(([e,n,l],i)=>`<button data-sticker="${i}" title="${T(n,l)}" aria-label="${T(n,l)}">${e}</button>`).join('')}</div></details></section>
  <section class="wi-panel"><h3>${T('Bewerk element','Edit element')}</h3><select id="wiLayers" aria-label="${T('Selecteer element','Select element')}"></select><p id="wiSelected" class="wi-help"></p><fieldset id="wiControls"><label>${T('Grootte','Size')} <output id="wiSizeValue"></output><input type="range" id="wiSize" min="4" max="45" value="15"></label><label>${T('Draaien','Rotate')} <output id="wiAngleValue"></output><input type="range" id="wiAngle" min="-180" max="180" value="0"></label><div id="wiColorRow" hidden><label for="wiEditWord">${T('Tekst aanpassen','Edit text')}</label><input id="wiEditWord" maxlength="60">${styleMarkup('wiEdit')}</div><div class="wi-row"><button id="wiBackLayer">↓ ${T('Naar achter','Send back')}</button><button id="wiFrontLayer">↑ ${T('Naar voor','Bring forward')}</button><button id="wiDelete">× ${T('Verwijder','Remove')}</button></div></fieldset></section>
  <section class="wi-panel"><h3>♫ ${T('Rustige klanken','Gentle sounds')}</h3><div class="wi-row"><select id="wiSound" aria-label="${T('Kies klanken','Choose sounds')}"><option value="light">Light Garden</option><option value="moon">Moonlight</option></select><button id="wiMusicPlay">▶ ${T('Speel','Play')}</button></div><label>${T('Volume','Volume')}<input type="range" id="wiVolume" min="0" max="100" value="35"></label></section>
- <section class="wi-panel"><h3>${T('Jouw creatie','Your creation')}</h3><div class="wi-row"><button id="wiSave">♡ ${T('Bewaar wereld','Save world')}</button><button id="wiDownload">↓ PNG</button><button id="wiShare">↗ ${T('Deel','Share')}</button></div><p id="wiStatus" role="status" aria-live="polite"></p><h3>${T('Mijn werelden','My worlds')}</h3><div id="wiLibrary"></div><small>${T('Je werelden blijven op dit toestel. Download je kunstwerk voor een aparte kopie.','Your worlds stay on this device. Download your artwork for a separate copy.')}</small></section>
+ <section class="wi-panel"><h3>${T('Jouw creatie','Your creation')}</h3><div class="wi-row"><button id="wiSave">♡ ${T('Bewaar project','Save project')}</button><button id="wiDownload">↓ ${T('PNG naar telefoon','Save PNG to phone')}</button><button id="wiShare">↗ ${T('Deel','Share')}</button></div><p class="wi-help">${T('Bewaar project houdt je wereld bewerkbaar in de app. PNG naar telefoon maakt een aparte afbeelding.','Save project keeps your world editable in the app. Save PNG to phone creates a separate picture.') }</p><p id="wiExportStatus" role="status" aria-live="polite"></p><div id="wiPngBox" class="wi-png-box" hidden><img id="wiPngPreview" alt="PNG"><a id="wiPngLink" class="wi-png-link" download>${T('Download PNG opnieuw','Download PNG again')}</a><small>${T('Tik op de downloadlink als de foto niet verschijnt; in Android kies je bij de bestandskiezer bij voorkeur Pictures/Afbeeldingen.','Tap the download link if the picture does not appear; in the Android file picker, preferably choose Pictures.')}</small></div><p id="wiStatus" role="status" aria-live="polite"></p><h3>${T('Mijn werelden','My worlds')}</h3><div id="wiLibrary"></div><small>${T('Je werelden blijven op dit toestel. Download je kunstwerk voor een aparte kopie.','Your worlds stay on this device. Download your artwork for a separate copy.')}</small></section>
  <footer>Perfection in imperfection. 🪽</footer>`;
  $('wiTitleInput').value=scene.title;const canvas=$('wiCanvas');
  root.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{if(scene.bg!==+b.dataset.world&&finishDraft())change(()=>{scene.bg=+b.dataset.world})});root.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>add('emoji',palette[+b.dataset.sticker][0]));root.querySelectorAll('[data-original]').forEach(b=>b.onclick=()=>add('original',b.dataset.original));
@@ -2371,7 +2402,7 @@ function mount(){
  canvas.onkeydown=e=>{const q=current();if(!q)return;const m={ArrowLeft:[-.01,0],ArrowRight:[.01,0],ArrowUp:[0,-.01],ArrowDown:[0,.01]}[e.key];if(m){e.preventDefault();change(()=>{q.x=clamp(q.x+m[0],0,1);q.y=clamp(q.y+m[1],0,1)})}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove()}};
  $('wiMusicPlay').onclick=toggleMusic;$('wiSound').onchange=()=>{musicIndex=0};$('wiVolume').oninput=e=>{if(musicMaster)musicMaster.gain.setTargetAtTime(+e.target.value/100*.65,context.currentTime,.08)};
  $('wiSave').onclick=saveWorld;$('wiDownload').onclick=()=>exportImage(false);$('wiShare').onclick=()=>exportImage(true);
- $('wiDexterMotion').onclick=toggleDexter;if(dexterPaused){$('wiDexterMotion').textContent='▶ '+T('Animaties starten','Play animations');$('wiDexterMotion').setAttribute('aria-pressed','true')}paintDexterPreviews(true);startDexter();sync();updateLibrary();updateDraftPreview();for(const im of [art,artA,artB]){im.onload=()=>draw();im.onerror=()=>status(T('Landschap kon niet worden geladen.','Landscape could not be loaded.'))}
+ $('wiDexterMotion').onclick=toggleDexter;if(dexterPaused){$('wiDexterMotion').textContent='▶ '+T('Animaties starten','Play animations');$('wiDexterMotion').setAttribute('aria-pressed','true')}paintDexterPreviews(true);startDexter();syncPngPreview();sync();updateLibrary();updateDraftPreview();for(const im of [art,artA,artB]){im.onload=()=>draw();im.onerror=()=>status(T('Landschap kon niet worden geladen.','Landscape could not be loaded.'))}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){flushDraftSave();stopMusic();stopDexter()}else if($('wiRoot'))startDexter()});window.addEventListener('pagehide',()=>{flushDraftSave();stopDexter()});
 const oldRender=render;render=function(){if(page==='liorwings'&&$('wiRoot')&&(drag||($('wiRoot').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))))return;if($('wiRoot')&&page!=='liorwings'){finishDraft();flushDraftSave();drag=null;stopDexter();}if($('wiRoot')&&(page!=='liorwings'||context))stopMusic();oldRender();if(page==='liorwings')mount()};
