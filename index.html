@@ -41,6 +41,9 @@ html body button :is(span,small,label){color:#38213c!important;text-shadow:0 1px
 #wiRoot #wiPhotoName{overflow-wrap:anywhere;font-weight:600;margin:8px 0;font-size:13px}
 #wiRoot #wiPhotoStatus:empty{display:none}
 #wiRoot #wiPhotoControls .wi-row button{white-space:normal;font-size:13px!important}
+#wiRoot #wiCanvas{aspect-ratio:auto!important;width:100%!important;height:auto!important}
+#wiRoot #wiPngPreview{aspect-ratio:auto!important;width:100%;height:auto;object-fit:contain}
+#wiRoot #wiPhotoControls input:disabled{opacity:.55}
 </style>
 <main><header><svg viewBox="0 0 300 100" aria-label="Angel wings"><g fill="#fbe4ad" stroke="#fff4d6" stroke-width="1"><g id="wing"><path d="M145 83Q95 86 15 8Q18 47 85 76Q39 56 19 43Q38 81 110 89Q65 86 48 77Q80 102 145 83Z"/><path d="M143 79Q110 46 62 22Q78 65 143 79Z"/></g><use href="#wing" transform="translate(300 0) scale(-1 1)"/><path fill="#efb6d6" d="M150 91Q126 72 150 48Q174 72 150 91Z"/></g></svg><h1>DLC1111</h1><p>One Flow. One Love. One Light.</p><button id="dlcWelcomeMusicToggle" type="button" aria-pressed="true" aria-label="Welkomstmuziek">♫ Welkomstmuziek aan</button></header><div id="persistentPlayer" class="panel" hidden><img id="playingCover" alt="Album cover" style="display:none;width:100%;max-width:260px;border-radius:16px;margin:0 auto 12px"><p id="nowPlaying" translate="no" class="notranslate" style="overflow-wrap:anywhere"></p><audio id="playlistMain" controls preload="metadata" style="width:100%"></audio><audio id="djDeck" preload="metadata" style="width:100%" hidden></audio><p id="playlistStatus" role="status" aria-live="polite" hidden></p><p style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"><button id="pShuffle" onclick="shuffle=!shuffle;updateModes()">🔀 Shuffle</button><button onclick="stepTrack(-1)">⏮</button><button onclick="stepTrack(1)">⏭</button><button id="djMode" onclick="toggleDJ()" aria-pressed="false">🎧 DJ OFF</button><button id="pRepeat" onclick="repeat=!repeat;updateModes()">🔁 Repeat</button></p><p><label>🔊 Volume <input id="pVolume" type="range" min="0" max="1" step="0.01" value="1" oninput="djVolume(Number(this.value))"></label> <button onclick="let a=playlistAudio();a.muted=!a.muted;document.getElementById('djDeck').muted=a.muted;this.textContent=a.muted?'🔇':'🔊'">🔊</button></p><p><label>⏱ Speed / Snelheid <select onchange="djSpeed(Number(this.value))"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></p></div><section id="view"></section><footer>Perfection in imperfection.<br>Mission continues. 🪽</footer></main><nav id="nav"></nav>
 <script>
@@ -3545,8 +3548,8 @@ let photoDbPromise,photoImportBusy=false,photoRequest=0,photoMessage='';
 const photoCache=new Map();
 function cleanPhotoBg(bg){
  if(!bg||typeof bg!=='object'||!/^p-[a-z0-9-]{5,64}$/i.test(String(bg.id||'')))return null;
- return {id:String(bg.id),name:String(bg.name||T('Eigen foto','Own photo')).slice(0,100),fit:bg.fit==='contain'?'contain':'cover',
- zoom:clamp(finite(bg.zoom,100),100,250),x:clamp(finite(bg.x,50),0,100),y:clamp(finite(bg.y,50),0,100)};
+ return {id:String(bg.id),name:String(bg.name||T('Eigen foto','Own photo')).slice(0,100),fit:['original','contain','cover'].includes(bg.fit)?bg.fit:'original',
+ zoom:bg.fit==='original'?100:clamp(finite(bg.zoom,100),100,250),x:bg.fit==='original'?50:clamp(finite(bg.x,50),0,100),y:bg.fit==='original'?50:clamp(finite(bg.y,50),0,100),width:clamp(Math.round(finite(bg.width,0)),0,1800),height:clamp(Math.round(finite(bg.height,0)),0,1800)};
 }
 function photoDB(){
  if(!photoDbPromise)photoDbPromise=new Promise((resolve,reject)=>{
@@ -3584,13 +3587,23 @@ function photoLoad(id){
  }).catch(e=>{entry.error=e;if(scene.customBg?.id===id)syncPhotoControls();throw e});
  return entry.promise;
 }
-function drawOwnPhoto(ctx,im,bg){
+function photoStage(world=scene,max=W){
+ const bg=world.customBg;
+ if(bg?.fit==='original'){
+  const im=world._preparedPhoto||photoCache.get(bg.id)?.image;
+  const w=im?.naturalWidth||im?.width||bg.width,h=im?.naturalHeight||im?.height||bg.height;
+  if(w>0&&h>0){const k=max/Math.max(w,h);return {w:Math.max(1,Math.round(w*k)),h:Math.max(1,Math.round(h*k))}}
+ }
+ return {w:max,h:max};
+}
+function drawOwnPhoto(ctx,im,bg,bw=W,bh=W){
  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
  if(!w||!h)return false;
- const k=(bg.fit==='contain'?Math.min(W/w,W/h):Math.max(W/w,W/h))*bg.zoom/100;
+ const full=bg.fit==='original',k=(bg.fit==='cover'?Math.max(bw/w,bh/h):Math.min(bw/w,bh/h))*(full?1:bg.zoom/100);
  const dw=w*k,dh=h*k;
- ctx.fillStyle='#efe5d7';ctx.fillRect(0,0,W,W);
- ctx.drawImage(im,(W-dw)*bg.x/100,(W-dh)*bg.y/100,dw,dh);return true;
+ ctx.fillStyle='#efe5d7';ctx.fillRect(0,0,bw,bh);
+ // In original mode fill the entire canvas. Rounding only affects a fraction of a pixel.
+ if(full){ctx.drawImage(im,0,0,bw,bh)}else ctx.drawImage(im,(bw-dw)*bg.x/100,(bh-dh)*bg.y/100,dw,dh);return true;
 }
 function photoStatus(message){photoMessage=message;if($('wiPhotoStatus'))$('wiPhotoStatus').textContent=message}
 function syncPhotoControls(){
@@ -3598,8 +3611,8 @@ function syncPhotoControls(){
  const p=scene.customBg,entry=p&&photoCache.get(p.id);
  box.hidden=!p;btn.disabled=photoImportBusy;btn.setAttribute('aria-pressed',String(!!p));
  $('wiPhotoName').textContent=p?.name||'';
- if(p){for(const [id,key] of [['wiPhotoFit','fit'],['wiPhotoZoom','zoom'],['wiPhotoX','x'],['wiPhotoY','y']]){const e=$(id);if(e&&document.activeElement!==e)e.value=String(p[key])}
- $('wiPhotoZoomValue').textContent=p.zoom+'%'}
+ if(p){for(const [id,key] of [['wiPhotoFit','fit'],['wiPhotoZoom','zoom'],['wiPhotoX','x'],['wiPhotoY','y']]){const e=$(id);if(e){if(id==='wiPhotoFit'||document.activeElement!==e||p.fit==='original')e.value=String(p[key]);if(id!=='wiPhotoFit')e.disabled=p.fit==='original'}}
+ $('wiPhotoZoomValue').textContent=p.zoom+'%';const info=$('wiPhotoDimensions');if(info){const d=photoStage(scene);info.textContent=p.fit==='original'?T('Volledige foto • ','Entire photo • ')+d.w+' × '+d.h:T('Vierkant • 1080 × 1080','Square • 1080 × 1080')}}
  if($('wiPhotoStatus'))$('wiPhotoStatus').textContent=photoMessage||(entry?.error?T('Eigen foto ontbreekt of kan niet worden geopend. Kies de foto opnieuw.','Own photo is missing or could not be opened. Choose it again.'):p&&!entry?.image?T('Foto laden…','Loading photo…'):'');
 }
 function selectBuiltInBackground(i){
@@ -3621,7 +3634,7 @@ async function importOwnBackground(file){
   if(token!==photoRequest||scene.id!==initial||page!=='liorwings'){return}
   photoCache.set(id,{image:prepared,error:null,promise:Promise.resolve(prepared)});photoTrim();
   const label=String(file.name||T('Eigen foto','Own photo')).slice(0,100);
-  photoMessage='';snapshot();scene.customBg=cleanPhotoBg({id,name:label,fit:'cover',zoom:100,x:50,y:50});const ok=persist();sync();
+  photoMessage='';snapshot();scene.customBg=cleanPhotoBg({id,name:label,fit:'original',zoom:100,x:50,y:50,width:c.width,height:c.height});const ok=persist();sync();
   photoStatus(ok?T('Je eigen foto is klaar! Bewaar je project om deze wereld te houden.','Your own photo is ready! Save your project to keep this world.'):T('Foto ingeladen, maar wereld kon niet worden bewaard. Exporteer een kopie.','Photo loaded, but the world could not be saved. Export a copy.'));
  }catch(e){photoStatus(T('Foto toevoegen mislukt: ','Could not add photo: ')+(e.message||e))}
  finally{photoImportBusy=false;syncPhotoControls()}
@@ -3630,11 +3643,12 @@ function bindOwnBackground(){
  const btn=$('wiPhotoPick'),input=$('wiPhotoFile');if(!btn||!input)return;
  btn.onclick=()=>input.click();input.onchange=()=>{const f=input.files?.[0];input.value='';if(f)importOwnBackground(f)};
  $('wiPhotoRemove').onclick=()=>selectBuiltInBackground(scene.bg);
- $('wiPhotoReset').onclick=()=>{if(scene.customBg)change(()=>{Object.assign(scene.customBg,{fit:'cover',zoom:100,x:50,y:50})})};
- $('wiPhotoFit').onchange=e=>{if(scene.customBg)change(()=>{scene.customBg.fit=e.target.value==='contain'?'contain':'cover'})};
+ const showFull=()=>{if(scene.customBg)change(()=>{Object.assign(scene.customBg,{fit:'original',zoom:100,x:50,y:50});photoMessage=''})};
+ $('wiPhotoReset').onclick=showFull;
+ $('wiPhotoFit').onchange=e=>{if(scene.customBg)change(()=>{const fit=e.target.value;scene.customBg.fit=['original','contain','cover'].includes(fit)?fit:'original';if(fit!=='cover')Object.assign(scene.customBg,{zoom:100,x:50,y:50});photoMessage=''})};
  for(const [id,key] of [['wiPhotoZoom','zoom'],['wiPhotoX','x'],['wiPhotoY','y']]){
   const el=$(id);
-  el.oninput=()=>{if(!scene.customBg)return;if(editing!==id){snapshot();editing=id}scene.customBg[key]=Number(el.value);draw();$('wiPhotoZoomValue').textContent=scene.customBg.zoom+'%';};
+  el.oninput=()=>{if(!scene.customBg||scene.customBg.fit==='original')return;if(editing!==id){snapshot();editing=id}scene.customBg[key]=Number(el.value);draw();$('wiPhotoZoomValue').textContent=scene.customBg.zoom+'%';};
   el.onchange=el.onblur=()=>{if(editing===id){editing=null;commit()}};
  }
  syncPhotoControls();
@@ -3686,23 +3700,25 @@ function commit(){persist();sync()}
 const current=()=>scene.items.find(q=>q.id===selected);
 function change(fn){snapshot();fn();commit()}
 function draw(canvas=$('wiCanvas'),showSelection=true,tick=dexterTick,world=scene){
- if(!canvas)return;const ctx=canvas.getContext('2d');ctx.save();ctx.scale(canvas.width/W,canvas.height/W);ctx.clearRect(0,0,W,W);
- const bg=world.bg,a=atlasFor(bg),im=a.image;ctx.fillStyle=['#aebca4','#f3c9b2','#8ca997','#3e4771'][bg%4];ctx.fillRect(0,0,W,W);
+ if(!canvas)return;const {w:bw,h:bh}=photoStage(world),base=Math.min(bw,bh);
+ if(canvas===$('wiCanvas')&&(canvas.width!==bw||canvas.height!==bh)){canvas.width=bw;canvas.height=bh}
+ const ctx=canvas.getContext('2d');ctx.save();ctx.scale(canvas.width/bw,canvas.height/bh);ctx.clearRect(0,0,bw,bh);
+ const bg=world.bg,a=atlasFor(bg),im=a.image;ctx.fillStyle=['#aebca4','#f3c9b2','#8ca997','#3e4771'][bg%4];ctx.fillRect(0,0,bw,bh);
  if(world.customBg){const p=world.customBg,entry=photoCache.get(p.id),photo=world._preparedPhoto||entry?.image;
- if(photo)drawOwnPhoto(ctx,photo,p);else{ctx.fillStyle='#efe5d7';ctx.fillRect(0,0,W,W);ctx.fillStyle='#7d5665';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(entry?.error?T('Kies je eigen foto opnieuw','Choose your own photo again'):T('Eigen foto laden…','Loading your photo…'),W/2,W/2);if(!entry)photoLoad(p.id).catch(()=>{})}
- }else if(im.complete&&im.naturalWidth){const sw=im.naturalWidth/a.cols,sh=im.naturalHeight/a.rows;ctx.drawImage(im,(a.index%a.cols)*sw+2,Math.floor(a.index/a.cols)*sh+2,sw-4,sh-4,0,0,W,W)}
+ if(photo)drawOwnPhoto(ctx,photo,p,bw,bh);else{ctx.fillStyle='#efe5d7';ctx.fillRect(0,0,bw,bh);ctx.fillStyle='#7d5665';ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText(entry?.error?T('Kies je eigen foto opnieuw','Choose your own photo again'):T('Eigen foto laden…','Loading your photo…'),bw/2,bh/2);if(!entry)photoLoad(p.id).catch(()=>{})}
+ }else if(im.complete&&im.naturalWidth){const sw=im.naturalWidth/a.cols,sh=im.naturalHeight/a.rows;ctx.drawImage(im,(a.index%a.cols)*sw+2,Math.floor(a.index/a.cols)*sh+2,sw-4,sh-4,0,0,bw,bh)}
  const items=world.items;
- for(const q of items){ctx.save();ctx.translate(q.x*W,q.y*W);ctx.rotate(q.angle*Math.PI/180);ctx.textAlign='center';ctx.textBaseline='middle';
- const f=q.size*W;ctx.font=q.kind==='text'?'bold '+Math.round(f*.46)+'px Georgia, serif':Math.round(f)+'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
+ for(const q of items){ctx.save();ctx.translate(q.x*bw,q.y*bh);ctx.rotate(q.angle*Math.PI/180);ctx.textAlign='center';ctx.textBaseline='middle';
+ const f=q.size*base;ctx.font=q.kind==='text'?'bold '+Math.round(f*.46)+'px Georgia, serif':Math.round(f)+'px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif';
  ctx.shadowColor='#18222270';ctx.shadowBlur=q.kind==='text'?7:9;ctx.shadowOffsetY=3;ctx.fillStyle=q.color;
- if(q.kind==='text'){ctx.fillStyle=fillFor(ctx,q,f*.46);ctx.lineWidth=Math.max(2,f*.023);ctx.strokeStyle='#352b43';ctx.strokeText(q.value,0,0,W*.9);ctx.fillText(q.value,0,0,W*.9)}else if(q.kind==='original'||q.kind==='avatar'){const pic=q.kind==='avatar'?window.DLCLiving?.frame(q.value,tick,q.avatar):stickerArt(q.value,tick);if(pic)ctx.drawImage(pic,-f*.56,-f*.56,f*1.12,f*1.12)}else ctx.fillText(q.value,0,0);
+ if(q.kind==='text'){ctx.fillStyle=fillFor(ctx,q,f*.46);ctx.lineWidth=Math.max(2,f*.023);ctx.strokeStyle='#352b43';ctx.strokeText(q.value,0,0,bw*.9);ctx.fillText(q.value,0,0,bw*.9)}else if(q.kind==='original'||q.kind==='avatar'){const pic=q.kind==='avatar'?window.DLCLiving?.frame(q.value,tick,q.avatar):stickerArt(q.value,tick);if(pic)ctx.drawImage(pic,-f*.56,-f*.56,f*1.12,f*1.12)}else ctx.fillText(q.value,0,0);
  ctx.shadowColor='transparent';
- if(showSelection&&q.id===selected){const [rw,rh]=dims(q,ctx);ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.strokeRect(-rw/2,-rh/2,rw,rh);ctx.strokeStyle='#673450';ctx.lineWidth=2;ctx.setLineDash([5,14]);ctx.strokeRect(-rw/2,-rh/2,rw,rh)}ctx.restore()
+ if(showSelection&&q.id===selected){const [rw,rh]=dims(q,ctx,bw,bh);ctx.strokeStyle='#ffffff';ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.strokeRect(-rw/2,-rh/2,rw,rh);ctx.strokeStyle='#673450';ctx.lineWidth=2;ctx.setLineDash([5,14]);ctx.strokeRect(-rw/2,-rh/2,rw,rh)}ctx.restore()
  }ctx.restore();
 }
-function dims(q,ctx){const f=q.size*W;if(q.kind==='text'){ctx.font='bold '+Math.round(f*.46)+'px Georgia, serif';return [Math.min(W*.9,ctx.measureText(q.value).width)+24,f*.63+18]}return [f*1.12+12,f*1.12+12]}
-function hit(x,y,touch=false){const canvas=$('wiCanvas');if(!canvas)return null;const ctx=canvas.getContext('2d');const r=canvas.getBoundingClientRect?.(),pad=touch&&r?.width?Math.min(36,9*W/r.width):0;let nearby=null,nearest=Infinity;
- for(let i=scene.items.length-1;i>=0;i--){const q=scene.items[i],a=-q.angle*Math.PI/180,dx=(x-q.x)*W,dy=(y-q.y)*W,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a),[w,h]=dims(q,ctx),ox=Math.max(0,Math.abs(rx)-w/2),oy=Math.max(0,Math.abs(ry)-h/2);if(!ox&&!oy)return q;const distance=Math.hypot(ox,oy);if(pad&&distance<=pad&&distance<nearest){nearby=q;nearest=distance}}
+function dims(q,ctx,bw=W,bh=W){const base=Math.min(bw,bh);const f=q.size*base;if(q.kind==='text'){ctx.font='bold '+Math.round(f*.46)+'px Georgia, serif';return [Math.min(bw*.9,ctx.measureText(q.value).width)+24,f*.63+18]}return [f*1.12+12,f*1.12+12]}
+function hit(x,y,touch=false){const canvas=$('wiCanvas');if(!canvas)return null;const {w:bw,h:bh}=photoStage(scene);const ctx=canvas.getContext('2d');const r=canvas.getBoundingClientRect?.(),pad=touch&&r?.width?Math.min(36,9*bw/r.width):0;let nearby=null,nearest=Infinity;
+ for(let i=scene.items.length-1;i>=0;i--){const q=scene.items[i],a=-q.angle*Math.PI/180,dx=(x-q.x)*bw,dy=(y-q.y)*bh,rx=dx*Math.cos(a)-dy*Math.sin(a),ry=dx*Math.sin(a)+dy*Math.cos(a),[w,h]=dims(q,ctx,bw,bh),ox=Math.max(0,Math.abs(rx)-w/2),oy=Math.max(0,Math.abs(ry)-h/2);if(!ox&&!oy)return q;const distance=Math.hypot(ox,oy);if(pad&&distance<=pad&&distance<nearest){nearby=q;nearest=distance}}
  return nearby;
 }
 function coords(e){const r=$('wiCanvas').getBoundingClientRect();return {x:clamp((e.clientX-r.left)/r.width,0,1),y:clamp((e.clientY-r.top)/r.height,0,1)}}
@@ -3755,11 +3771,11 @@ function gifWriter(w,h,palette){
  },finish(){push([0x3b]);return new Blob(parts,{type:'image/gif'})}};
 }
 async function renderGif(world){
- const size=720,canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+ const {w:gw,h:gh}=photoStage(world,720),canvas=document.createElement('canvas');canvas.width=gw;canvas.height=gh;
  const ctx=canvas.getContext('2d',{willReadFrequently:true}),hist=new Uint32Array(32768),yieldUi=()=>new Promise(r=>setTimeout(r,0));
- for(const tick of [0,5,10,15]){draw(canvas,false,tick,world);const d=ctx.getImageData(0,0,size,size).data;for(let i=0;i<d.length;i+=16)hist[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)]++;await yieldUi()}
- const p=gifPalette(hist),writer=gifWriter(size,size,p.pal);
- for(let tick=0;tick<DEX_FRAMES;tick++){exportStatus(T('GIF maken: ','Making GIF: ')+Math.round((tick+1)*100/DEX_FRAMES)+'%');draw(canvas,false,tick,world);writer.frame(p.map(ctx.getImageData(0,0,size,size).data));await yieldUi()}
+ for(const tick of [0,5,10,15]){draw(canvas,false,tick,world);const d=ctx.getImageData(0,0,gw,gh).data;for(let i=0;i<d.length;i+=16)hist[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)]++;await yieldUi()}
+ const p=gifPalette(hist),writer=gifWriter(gw,gh,p.pal);
+ for(let tick=0;tick<DEX_FRAMES;tick++){exportStatus(T('GIF maken: ','Making GIF: ')+Math.round((tick+1)*100/DEX_FRAMES)+'%');draw(canvas,false,tick,world);writer.frame(p.map(ctx.getImageData(0,0,gw,gh).data));await yieldUi()}
  return writer.finish()
 }
 async function sharePrepared(){
@@ -3790,7 +3806,7 @@ async function exportImage(share=false,format='png'){
   const world=copy(scene);if(world.customBg){world._preparedPhoto=await photoLoad(world.customBg.id)}else{const im=atlasFor(world.bg).image;if(!im.complete||!im.naturalWidth)throw Error(T('Het landschap is nog niet geladen.','The landscape is not loaded yet.'))}
   let blob;
   if(moving){blob=await renderGif(world)}
-  else{const canvas=document.createElement('canvas');canvas.width=canvas.height=W;draw(canvas,false,dexterTick,world);
+  else{const canvas=document.createElement('canvas'),d=photoStage(world);canvas.width=d.w;canvas.height=d.h;draw(canvas,false,dexterTick,world);
   blob=await new Promise((ok,no)=>canvas.toBlob(b=>b&&b.size?ok(b):no(Error('PNG export failed')),'image/png'));}
   const name=(world.title.trim()||'Wings-of-Imagination').replace(/[^\p{L}\p{N}._ -]/gu,'_').slice(0,70)+'-DLC1111.'+format;
   rememberPng(blob,name);
@@ -3833,11 +3849,11 @@ function mount(){
  <section class="wi-panel"><h3>${T('Kies je landschap','Choose your landscape')}</h3>
  <div class="wi-own-photo"><button type="button" id="wiPhotoPick" aria-pressed="false">📷 ${T('Kies eigen foto','Choose own photo')}</button><input id="wiPhotoFile" type="file" accept="image/*" hidden aria-label="${T('Kies achtergrondfoto','Choose background photo')}"><p class="wi-help" id="wiPhotoStatus" role="status" aria-live="polite"></p>
  <div id="wiPhotoControls" hidden><p id="wiPhotoName"></p>
- <label for="wiPhotoFit">${T('Foto passend maken','Photo fit')}</label><select id="wiPhotoFit"><option value="cover">${T('Vul de hele wereld','Fill the world')}</option><option value="contain">${T('Toon de hele foto','Show entire photo')}</option></select>
+ <label for="wiPhotoFit">${T('Foto passend maken','Photo fit')}</label><select id="wiPhotoFit"><option value="original">${T('Origineel fotoformaat (hele foto)','Original photo shape (entire photo)')}</option><option value="cover">${T('Vierkant vullen (bijsnijden)','Fill square (crop)')}</option><option value="contain">${T('Vierkant met hele foto','Square with entire photo')}</option></select><p class="wi-help" id="wiPhotoDimensions"></p>
  <label for="wiPhotoZoom">${T('Zoom','Zoom')} <output id="wiPhotoZoomValue">100%</output></label><input id="wiPhotoZoom" type="range" min="100" max="250" step="1" value="100">
  <label for="wiPhotoX">${T('Links / rechts','Left / right')}</label><input id="wiPhotoX" type="range" min="0" max="100" step="1" value="50">
  <label for="wiPhotoY">${T('Boven / beneden','Up / down')}</label><input id="wiPhotoY" type="range" min="0" max="100" step="1" value="50">
- <div class="wi-row"><button type="button" id="wiPhotoReset">${T('Herstel pasvorm','Reset fit')}</button><button type="button" id="wiPhotoRemove">${T('Terug naar landschap','Back to landscape')}</button></div></div></div>
+ <div class="wi-row"><button type="button" id="wiPhotoReset">${T('Toon volledige foto','Show full original photo')}</button><button type="button" id="wiPhotoRemove">${T('Terug naar landschap','Back to landscape')}</button></div></div></div>
  <div class="wi-worlds">${worlds.slice(0,4).map((w,i)=>worldButton(i)).join('')}</div><details class="wi-more" id="wiMoreWorlds" ${scene.bg>=4?'open':''}><summary>✨ ${T('12 nieuwe landschappen','12 new landscapes')}</summary><div class="wi-worlds">${worlds.slice(4).map((w,i)=>worldButton(i+4)).join('')}</div></details></section>
  <section class="wi-panel wi-studio"><div class="wi-canvas-wrap"><canvas id="wiCanvas" width="1080" height="1080" tabindex="0" aria-label="${T('Jouw wereld: sleep elementen om ze te verplaatsen','Your world: drag elements to move them')}"></canvas></div><div class="wi-row"><button id="wiUndo">↶ ${T('Ongedaan','Undo')}</button><button id="wiRedo">↷ ${T('Opnieuw','Redo')}</button><button id="wiNew">＋ ${T('Nieuw','New')}</button></div><div class="wi-name"><label for="wiTitleInput">${T('Naam van je wereld','Name your world')}</label><input id="wiTitleInput" maxlength="60" placeholder="${T('Mijn eigen wereld','My own world')}"></div></section>
  <section class="wi-panel"><h3>${T('Versier je wereld','Decorate your world')}</h3><p class="wi-help">${T('Tik om toe te voegen. Sleep over het landschap om te verplaatsen.','Tap to add. Drag on the landscape to move.')}</p>
@@ -3847,7 +3863,7 @@ function mount(){
  <details class="wi-more"><summary>${T('Alle andere versieringen','All other decorations')} (${palette.length})</summary><div class="wi-palette">${palette.map(([e,n,l],i)=>`<button data-sticker="${i}" title="${T(n,l)}" aria-label="${T(n,l)}">${e}</button>`).join('')}</div></details></section>
  <section class="wi-panel"><h3>${T('Bewerk element','Edit element')}</h3><select id="wiLayers" aria-label="${T('Selecteer element','Select element')}"></select><p id="wiSelected" class="wi-help"></p><fieldset id="wiControls"><label>${T('Grootte','Size')} <output id="wiSizeValue"></output><input type="range" id="wiSize" min="4" max="45" value="15"></label><label>${T('Draaien','Rotate')} <output id="wiAngleValue"></output><input type="range" id="wiAngle" min="-180" max="180" value="0"></label><div id="wiColorRow" hidden><label for="wiEditWord">${T('Tekst aanpassen','Edit text')}</label><input id="wiEditWord" maxlength="60">${styleMarkup('wiEdit')}</div><div class="wi-row"><button id="wiBackLayer">↓ ${T('Naar achter','Send back')}</button><button id="wiFrontLayer">↑ ${T('Naar voor','Bring forward')}</button><button id="wiDelete">× ${T('Verwijder','Remove')}</button></div></fieldset></section>
  <section class="wi-panel"><h3>♫ ${T('Rustige klanken','Gentle sounds')}</h3><div class="wi-row"><select id="wiSound" aria-label="${T('Kies klanken','Choose sounds')}"><option value="light">Light Garden</option><option value="moon">Moonlight</option></select><button id="wiMusicPlay">▶ ${T('Speel','Play')}</button></div><label>${T('Volume','Volume')}<input type="range" id="wiVolume" min="0" max="100" value="35"></label></section>
- <section class="wi-panel"><h3>${T('Jouw creatie','Your creation')}</h3><div class="wi-row wi-export-row"><button id="wiSave">♡ ${T('Bewaar project','Save project')}</button><button id="wiDownload">↓ ${T('PNG naar telefoon','Save PNG to phone')}</button><button id="wiGif">✨ ${T('Bewegende GIF','Save animated GIF')}</button><button id="wiShare">↗ ${T('Deel','Share')}</button></div><p class="wi-help">${T('Bewaar project houdt je wereld bewerkbaar. PNG: foto (1080 px). GIF: bewegend (720 px), herhaalt vanzelf, zonder geluid.','Save project keeps your world editable. PNG: photo (1080 px). GIF: animated (720 px), loops automatically, no sound.') }</p><p id="wiExportStatus" role="status" aria-live="polite"></p><div id="wiPngBox" class="wi-png-box" hidden><img id="wiPngPreview" alt="PNG"><a id="wiPngLink" class="wi-png-link" download>${T('Download opnieuw','Download again')}</a><small>${T('Tik op Download opnieuw of Deel als het bestand niet verschijnt.','Tap Download again or Share if the file does not appear.')}</small></div><p id="wiStatus" role="status" aria-live="polite"></p><h3>${T('Mijn werelden','My worlds')}</h3><div id="wiLibrary"></div><small>${T('Je werelden blijven op dit toestel. Download je kunstwerk voor een aparte kopie.','Your worlds stay on this device. Download your artwork for a separate copy.')}</small></section>
+ <section class="wi-panel"><h3>${T('Jouw creatie','Your creation')}</h3><div class="wi-row wi-export-row"><button id="wiSave">♡ ${T('Bewaar project','Save project')}</button><button id="wiDownload">↓ ${T('PNG naar telefoon','Save PNG to phone')}</button><button id="wiGif">✨ ${T('Bewegende GIF','Save animated GIF')}</button><button id="wiShare">↗ ${T('Deel','Share')}</button></div><p class="wi-help">${T('Bewaar project houdt je wereld bewerkbaar. PNG: foto (langste zijde 1080 px). GIF: bewegend (langste zijde 720 px), herhaalt vanzelf, zonder geluid.','Save project keeps your world editable. PNG: photo (longest side 1080 px). GIF: animated (longest side 720 px), loops automatically, no sound.') }</p><p id="wiExportStatus" role="status" aria-live="polite"></p><div id="wiPngBox" class="wi-png-box" hidden><img id="wiPngPreview" alt="PNG"><a id="wiPngLink" class="wi-png-link" download>${T('Download opnieuw','Download again')}</a><small>${T('Tik op Download opnieuw of Deel als het bestand niet verschijnt.','Tap Download again or Share if the file does not appear.')}</small></div><p id="wiStatus" role="status" aria-live="polite"></p><h3>${T('Mijn werelden','My worlds')}</h3><div id="wiLibrary"></div><small>${T('Je werelden blijven op dit toestel. Download je kunstwerk voor een aparte kopie.','Your worlds stay on this device. Download your artwork for a separate copy.')}</small></section>
  <footer>Perfection in imperfection. 🪽</footer>`;
  $('wiTitleInput').value=scene.title;const canvas=$('wiCanvas');
  bindOwnBackground();root.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>selectBuiltInBackground(+b.dataset.world));root.querySelectorAll('[data-sticker]').forEach(b=>b.onclick=()=>add('emoji',palette[+b.dataset.sticker][0]));root.querySelectorAll('[data-original]').forEach(b=>b.onclick=()=>add('original',b.dataset.original));root.querySelectorAll('[data-own-avatar]').forEach(b=>b.onclick=()=>{const id='own-'+b.dataset.ownAvatar,a=window.DLCLiving?.getAvatar(id);if(a)add('avatar',id,{avatar:a})});if($('wiMakeAvatar'))$('wiMakeAvatar').onclick=()=>{if(finishDraft())window.DLCLiving?.openStudio()};
