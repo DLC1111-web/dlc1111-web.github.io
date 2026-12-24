@@ -1,4 +1,5 @@
-const CACHE = 'dlc1111-v10.8';
+ const VERSION = '10.9';
+const CACHE = 'dlc1111-v' + VERSION;
 const INDEX = new URL('index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
 let pending;
@@ -17,7 +18,10 @@ async function refresh() {
       headers.set('If-Modified-Since', old.headers.get('Last-Modified'));
     }
 
-    const r = await fetch(INDEX, {
+    const url = new URL(INDEX);
+    if (!old) url.searchParams.set('dlc-cache', VERSION);
+
+    const r = await fetch(url.href, {
       cache: 'no-store',
       headers
     });
@@ -66,7 +70,7 @@ self.addEventListener('message', e => {
     e.waitUntil(refresh().then(() =>
       e.source?.postMessage({
         type: 'DLC_VERSION',
-        version: '10.8'
+        version: VERSION
       })
     ).catch(() => {}));
   }
@@ -90,4 +94,4 @@ self.addEventListener('fetch', e => {
     await work.catch(() => {});
     return await cache.match(INDEX) || Response.error();
   })());
-});
+});  
