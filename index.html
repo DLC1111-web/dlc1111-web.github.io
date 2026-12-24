@@ -403,7 +403,7 @@ async function dlcCopyGift(id){
  catch(_){field.focus();field.select();try{if(document.execCommand('copy')){dlcGiftStatus(id,t('Link gekopieerd.','Link copied.'),true);return;}}catch(_){}dlcGiftStatus(id,t('Selecteer en kopieer de link.','Select and copy the link.'),true);}
 }
 function dlcMusicGiftsHTML(){
- return `<section class="dlc-music-gifts" aria-label="${t('Gratis muziek','Free music')}"><div class="panel"><h3>🎁 ${t('Muziekcadeaus van DLC1111','Music gifts from DLC1111')}</h3><p>${t('Van mijn hart naar dat van jou. Luister en download gratis.','From my heart to yours. Listen and download for free.')}</p></div><div class="dlc-gift-grid">${dlcMusicGifts.map(g=>`<article class="panel dlc-gift-card"><img class="dlc-gift-cover" src="${g.cover}" alt="${esc(g.title)}" loading="lazy"><div class="dlc-gift-details"><h3>${esc(g.title)}</h3><p>${esc(g.credit)} · ${g.duration}</p><div class="dlc-gift-buttons"><button onclick="play(${g.id},true)">▶ ${t('Luisteren','Listen')}</button><button onclick="star(${g.id})" aria-label="${t('Favoriet','Favorite')}" aria-pressed="${fav.includes(g.id)}">${fav.includes(g.id)?'★':'☆'}</button><a class="dlc-gift-download" href="${g.url}" download="${esc(g.filename)}" onclick="dlcGiftDownloadClick(event,${g.id})">⬇ ${t('Gratis downloaden','Free download')}</a></div><p id="giftStatus${g.id}" class="dlc-gift-status" role="status">${esc(dlcGiftMessages.get(g.id)||'')}</p><div id="giftFallback${g.id}" ${dlcGiftFallbacks.has(g.id)?'':'hidden'}><p>${t('Open de link in Chrome om de MP3 op te slaan.','Open the link in Chrome to save the MP3.')}</p><input id="giftLink${g.id}" readonly value="${esc(new URL(g.url,location.href).href)}" aria-label="${t('Downloadlink','Download link')}" style="width:100%"><button onclick="dlcCopyGift(${g.id})">${t('Kopieer downloadlink','Copy download link')}</button></div></div></article>`).join('')}</div></section>`;
+ return `<section class="dlc-music-gifts" aria-label="${t('Gratis muziek','Free music')}"><div class="panel"><h3>🎁 ${t('Muziekcadeaus van DLC1111','Music gifts from DLC1111')}</h3><p>${t('Van mijn hart naar dat van jou. Luister en download gratis.','From my heart to yours. Listen and download for free.')}</p></div><div class="dlc-gift-grid">${dlcMusicGifts.map(g=>`<article class="panel dlc-gift-card"><img class="dlc-gift-cover" src="${g.cover}" alt="${esc(g.title)}" loading="lazy" style="display:block;width:100%;max-width:200px;height:auto;max-height:200px;object-fit:contain;margin:0 auto 12px;border-radius:12px;"><div class="dlc-gift-details"><h3>${esc(g.title)}</h3><p>${esc(g.credit)} · ${g.duration}</p><div class="dlc-gift-buttons"><button onclick="play(${g.id},true)">▶ ${t('Luisteren','Listen')}</button><button onclick="star(${g.id})" aria-label="${t('Favoriet','Favorite')}" aria-pressed="${fav.includes(g.id)}">${fav.includes(g.id)?'★':'☆'}</button><a class="dlc-gift-download" href="${g.url}" download="${esc(g.filename)}" onclick="dlcGiftDownloadClick(event,${g.id})">⬇ ${t('Gratis downloaden','Free download')}</a></div><p id="giftStatus${g.id}" class="dlc-gift-status" role="status">${esc(dlcGiftMessages.get(g.id)||'')}</p><div id="giftFallback${g.id}" ${dlcGiftFallbacks.has(g.id)?'':'hidden'}><p>${t('Open de link in Chrome om de MP3 op te slaan.','Open the link in Chrome to save the MP3.')}</p><input id="giftLink${g.id}" readonly value="${esc(new URL(g.url,location.href).href)}" aria-label="${t('Downloadlink','Download link')}" style="width:100%"><button onclick="dlcCopyGift(${g.id})">${t('Kopieer downloadlink','Copy download link')}</button></div></div></article>`).join('')}</div></section>`;
 }
 
 
@@ -4290,3 +4290,22 @@ reconcile();
 })();
 
 </script>
+
+
+<style id="dlc-music-gifts-cover-fix-382">
+html body main #view .dlc-music-gifts,
+html body main #view .dlc-gift-grid,
+html body main #view .dlc-gift-card,
+html body main #view .dlc-gift-details{min-width:0!important;max-width:100%!important;box-sizing:border-box!important;overflow-wrap:anywhere}
+html body main #view .dlc-gift-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;width:100%!important}
+html body main #view .dlc-gift-card{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:8px;margin:0!important;overflow:hidden}
+html body main #view .dlc-gift-cover{display:block!important;width:min(100%,200px)!important;max-width:100%!important;height:auto!important;max-height:200px!important;object-fit:contain!important;margin:0 auto 8px!important;border-radius:12px}
+html body main #view .dlc-gift-details{width:100%;text-align:center}
+html body main #view .dlc-gift-details h3{margin:0 0 6px}
+html body main #view .dlc-gift-details p{margin:6px 0 10px}
+html body main #view .dlc-gift-buttons{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+html body main #view .dlc-gift-buttons button{margin:0!important;min-width:0!important;white-space:normal!important}
+html body main #view .dlc-gift-download{grid-column:1/-1;display:block;padding:12px 8px;text-align:center;border:1px solid currentColor;border-radius:12px;font-weight:bold}
+html body main #view .dlc-gift-status:empty,
+html body main #view .dlc-gift-card [hidden]{display:none!important}
+</style>
