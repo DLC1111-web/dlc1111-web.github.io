@@ -1,97 +1,143 @@
- const VERSION = '10.9';
+const VERSION = '11.0';
 const CACHE = 'dlc1111-v' + VERSION;
-const INDEX = new URL('index.html', self.registration.scope).href;
 const ROOT = self.registration.scope;
+const INDEX = new URL('index.html', ROOT).href;
+const BUILD_URL = new URL('version.json', ROOT).href;
+const WARDROBE = new URL('anime-wardrobe-v4.webp', ROOT).href;
 let pending;
 
 async function refresh() {
-  if (pending) return pending;
+  if (!pending) {
+    pending = (async () => {
+      const cache = await caches.open(CACHE);
+      const old = await cache.match(INDEX);
+      let buildResponse, newBuild;
 
-  pending = (async () => {
-    const cache = await caches.open(CACHE);
-    const old = await cache.match(INDEX);
-    const headers = new Headers();
+      try {
+        const versionURL = new URL(BUILD_URL);
+        versionURL.searchParams.set('dlc-cache', Date.now());
 
-    if (old?.headers.get('ETag')) {
-      headers.set('If-None-Match', old.headers.get('ETag'));
-    } else if (old?.headers.get('Last-Modified')) {
-      headers.set('If-Modified-Since', old.headers.get('Last-Modified'));
-    }
+        buildResponse = await fetch(versionURL.href, {
+          cache: 'no-store'
+        });
 
-    const url = new URL(INDEX);
-    if (!old) url.searchParams.set('dlc-cache', VERSION);
+        if (buildResponse.ok) {
+          newBuild = (await buildResponse.clone().json()).build;
+        }
+      } catch (_) {}
 
-    const r = await fetch(url.href, {
-      cache: 'no-store',
-      headers
+      if (old && newBuild) {
+        const marker = await cache.match(BUILD_URL);
+
+        if (marker && (await marker.json()).build === newBuild) {
+          return old;
+        }
+      }
+
+      if (old && !newBuild) return old;
+
+      const url = new URL(INDEX);
+      url.searchParams.set('dlc-cache', VERSION + '-' + Date.now());
+
+      const response = await fetch(url.href, {
+        cache: 'no-store'
+      });
+
+      if (!response.ok ||
+          !response.headers.get('content-type')?.includes('text/html')) {
+        throw new Error('Update unavailable');
+      }
+
+      try {
+        await cache.put(INDEX, response.clone());
+
+        if (newBuild) {
+          await cache.put(BUILD_URL, buildResponse.clone());
+        }
+      } catch (_) {}
+
+      return response;
+
+    })().finally(() => {
+      pending = null;
     });
+  }
 
-    if (r.status === 304) return false;
-
-    if (!r.ok || !r.headers.get('content-type')?.includes('text/html')) {
-      throw Error('Update unavailable');
-    }
-
-    const body = await r.clone().text();
-
-    if (old && body === await old.text()) return false;
-
-    await cache.put(INDEX, r);
-    return true;
-  })().finally(() => {
-    pending = null;
-  });
-
-  return pending;
+  return (await pending).clone();
 }
 
-self.addEventListener('install', e => {
-  e.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    const old = await caches.match(INDEX) ||
-                await caches.match(ROOT);
+async function cachedIndex() {
+  const cache = await caches.open(CACHE);
 
-    try { await refresh(); }
-    catch (err) {
-      if (old) await cache.put(INDEX, old);
-      else throw err;
-    }
+  return await cache.match(INDEX) ||
+         await caches.match(INDEX) ||
+         await caches.match(ROOT);
+}
 
-    await self.skipWaiting();
-  })());
+self.addEventListener('install', event => {
+  event.waitUntil(self.skipWaiting());
 });
 
-self.addEventListener('activate', e => {
-  e.waitUntil(self.clients.claim());
+self.addEventListener('activate', event => {
+  event.waitUntil(self.clients.claim());
 });
 
-self.addEventListener('message', e => {
-  if (e.data?.type === 'DLC_CHECK') {
-    e.waitUntil(refresh().then(() =>
-      e.source?.postMessage({
-        type: 'DLC_VERSION',
-        version: VERSION
-      })
-    ).catch(() => {}));
+self.addEventListener('message', event => {
+  if (event.data?.type === 'DLC_CHECK') {
+    event.waitUntil(
+      refresh().then(() => {
+        event.source?.postMessage({
+          type: 'DLC_VERSION',
+          version: VERSION
+        });
+      }).catch(() => {})
+    );
   }
 });
 
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
 
-  if (e.request.method !== 'GET' ||
-      e.request.mode !== 'navigate' ||
-      u.origin !== self.location.origin ||
-      ![new URL(ROOT).pathname,
-        new URL(INDEX).pathname].includes(u.pathname)) return;
+  if (event.request.method !== 'GET' ||
+      url.origin !== self.location.origin) return;
 
-  const work = refresh();
+  if (
+    event.request.mode === 'navigate' &&
+    [
+      new URL(ROOT).pathname,
+      new URL(INDEX).pathname
+    ].includes(url.pathname)
+  ) {
+    event.respondWith((async () => {
+      try {
+        return await refresh();
+      } catch (_) {
+        return await cachedIndex() || Response.error();
+      }
+    })());
 
-  e.waitUntil(work.catch(() => {}));
+  } else if (
+    url.pathname === new URL(WARDROBE).pathname
+  ) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
 
-  e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    await work.catch(() => {});
-    return await cache.match(INDEX) || Response.error();
-  })());
-});  
+      try {
+        const r = await fetch(event.request, {
+          cache: 'no-store'
+        });
+
+        if (r.ok) {
+          try {
+            await cache.put(WARDROBE, r.clone());
+          } catch (_) {}
+
+          return r;
+        }
+      } catch (_) {}
+
+      return await cache.match(WARDROBE) ||
+             Response.error();
+    })());
+  }
+});
