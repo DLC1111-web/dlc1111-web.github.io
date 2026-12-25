@@ -796,7 +796,7 @@ const stemKeys=["vocals", "drums", "bass", "other", "lead", "choir"];function at
 
 <script>
 (()=>{
- const BUILD='anime-atelier-v4.1';
+ const BUILD='luvymone-v1.1';
  if(!('serviceWorker' in navigator))return;
  let checking=false;
  async function check(){
@@ -2486,6 +2486,226 @@ const choices=[
  ['pet-cat','Kattenmaatje','Cat companion'],['pet-dog','Vrolijke hond','Happy dog'],['pet-flower','Dansende bloem','Dancing flower'],['pet-butterfly','Vlinder','Butterfly']
 ];
 choices.push(...[["earth-angel", "DLC1111 Earth Angel", "DLC1111 Earth Angel"], ["earth-wave", "Earth Angel zwaait", "Earth Angel waves"], ["earth-fly", "Earth Angel vliegt", "Earth Angel flies"], ["earth-protect", "DLC1111 beschermt", "DLC1111 protects"]],...[["warrior-pyron", "Pyron", "Pyron"], ["warrior-ignara", "Ignara", "Ignara"], ["warrior-volkar", "Volkar", "Volkar"], ["warrior-aquaris", "Aquaris", "Aquaris"], ["warrior-nymara", "Nymara", "Nymara"], ["warrior-cryon", "Cryon", "Cryon"], ["warrior-terron", "Terron", "Terron"], ["warrior-floraya", "Floraya", "Floraya"], ["warrior-gaion", "Gaion", "Gaion"], ["warrior-seraphion", "Seraphion", "Seraphion"], ["warrior-nyxar", "Nyxar", "Nyxar"], ["warrior-lunara", "Lunara", "Lunara"], ["warrior-umbreonis", "Umbreonis", "Umbreonis"]]);
+const luvFamilies=[
+ ['fire','🔥 Vuur','🔥 Fire','#ff9c43','Emberloo','Pyravi','Solvex','Cindrum','Flariel'],
+ ['water','💧 Water & ijs','💧 Water & ice','#80dbff','Aquilu','Mistora','Pearlune','Frostiki','Tidelyn'],
+ ['nature','🌿 Aarde & natuur','🌿 Earth & nature','#a9dc77','Bloomi','Mosska','Rootavi','Petalum','Terravo'],
+ ['storm','⚡ Storm & lucht','⚡ Storm & air','#c5aeff','Zapari','Cloudro','Ventiri','Thundru','Skyrin'],
+ ['moon','🌙 Maan & schaduw','🌙 Moon & shadow','#ab92e8','Noctilu','Velura','Lunoru','Eclipsi','Nightavi'],
+ ['love','💖 Licht & liefde','💖 Light & love','#ffbad8','Lovelli','Aureli','Shimora','Seraphi','Lumivee']
+];
+const luvBoxes=[[8,45,368,294],[41,8,302,368],[24,8,336,368],[8,46,368,293],[8,13,368,358],[8,15,368,355],[8,32,368,321],[8,22,368,340],[58,8,268,368],[8,12,368,360],[8,39,368,306],[8,9,368,366],[8,10,368,365],[8,10,368,364],[8,21,368,342],[8,9,368,366],[15,8,355,368],[8,9,368,366],[8,50,368,284],[8,8,368,368],[8,23,368,339],[8,14,368,357],[8,44,368,297],[8,35,368,314],[8,12,368,361],[56,8,273,368],[8,20,368,345],[8,35,368,315],[9,8,366,368],[8,15,368,354]];
+const luvRoster=luvFamilies.flatMap((f,row)=>f.slice(4).map((name,col)=>({id:name.toLowerCase(),name,family:f[0],row,col,color:f[3],box:luvBoxes[row*5+col]})));
+const luvById=Object.fromEntries(luvRoster.map(q=>[q.id,q]));
+const luvFloating=new Set(['flariel','tidelyn','ventiri','skyrin','lunoru','seraphi']);
+const luvMoves=[['idle','Rustig','Idle'],['sway','Vrolijk bewegen','Happy sway'],['bounce','Springen','Bounce'],['float','Zweven','Float']];
+const luvEffects=[['none','Geen','None'],['element','Eigen element','Own element'],['hearts','Hartjes','Hearts'],['stars','Sterretjes','Stars']];
+const luvDefaultMove=id=>luvFloating.has(id)?'float':'sway';
+let luvAtlas=null,luvFailed=false,luvFilter='love';
+choices.push(...luvRoster.map(s=>['luvymone-'+s.id,s.name,s.name]));
+const creatorBoxes=[[64,6,193,308],[412,6,137,308],[672,6,256,308],[1035,6,170,308],[1286,25,308,271],[1613,6,295,308],[6,424,308,113],[326,435,308,91],[646,421,308,118],[966,432,308,96],[1286,425,308,111],[1606,436,308,89],[6,684,308,233],[326,681,308,239],[646,699,308,203],[966,683,308,235],[1286,687,308,227],[1618,646,284,308],[6,1071,308,98],[326,1037,308,166],[646,1083,308,75],[1001,966,238,308],[1286,1061,308,119],[1606,1069,308,102],[29,1286,263,308],[326,1347,308,186],[646,1372,308,136],[966,1360,308,160],[1286,1359,308,163],[1606,1339,308,202],[6,1692,308,136],[326,1679,308,163],[648,1606,304,308],[966,1651,308,218],[1286,1640,308,241],[1606,1615,308,291],[6,1929,308,303],[326,1946,308,268],[646,1934,308,292],[966,1935,308,291],[1297,1926,286,308],[1606,1946,308,268],[6,2254,308,292],[326,2256,308,289],[646,2250,308,300],[966,2256,308,289],[1286,2267,308,267],[1606,2289,308,222],[14,2566,293,308],[332,2566,297,308],[653,2566,294,308],[972,2566,296,308],[1292,2566,297,308],[1615,2566,290,308]];
+const luvBases=[['Pluisbol','Fluffball'],['Woudvriend','Forest friend'],['Viervoeter','Paw friend'],['Draakje','Little dragon'],['Watergeest','Water spirit'],['Steenwachter','Stone guardian']];
+const luvParts=[
+ ['eyes',6,'Ogen','Eyes',['Amber','Aqua','Galaxy','Sapphire','Heart','Jade']],
+ ['nose',12,'Neuzen','Noses',['Heart','Onyx','Rose','Toffee','Dragon','Crystal']],
+ ['mouth',18,'Monden','Mouths',['Smile','Happy','Kitten','Wonder','Grin','Fangs']],
+ ['ears',24,'Oren','Ears',['Bunny','Kitten','Bear','Floppy','Elf','Dragon']],
+ ['horns',30,'Hoorntjes','Horns',['Gold','Ram','Moon','Antler','Crystal','Spiral']],
+ ['antennae',36,'Antennes','Antennae',['Pearl pink','Spiral','Opal','Heart','Star','Leaf']],
+ ['wings',42,'Vleugels','Wings',['Angel','Rose','Phoenix','Butterfly','Dragon','Moon']],
+ ['tail',48,'Staarten','Tails',['Fluffy','Dragon','Ocean','Feather','Squirrel','Flower']]
+];
+const luvPartByKey=Object.fromEntries(luvParts.map(p=>[p[0],p]));
+const luvColorList=[['original','Origineel','Original'],['#ffb9cf','Roze','Pink'],['#935174','Bessen','Berry'],['#e66568','Koraal','Coral'],['#f5c2a0','Perzik','Peach'],['#ecc16a','Goud','Gold'],['#f6e5ad','Vanille','Vanilla'],['#a8d88c','Lente','Spring'],['#58a99a','Jade','Jade'],['#9be5e1','Mint','Mint'],['#8ad6ff','Hemelsblauw','Sky blue'],['#6087c7','Saffier','Sapphire'],['#c8b3fb','Lavendel','Lavender'],['#8a6ac3','Amethist','Amethyst'],['#d7cce3','Parel','Pearl'],['#f2ede1','Ivoor','Ivory'],['#c18a65','Honing','Honey'],['#8a6758','Cacao','Cocoa'],['#48536d','Nacht','Night']];
+const luvColor=v=>v==='original'||typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v:'original';
+const luvIndex=(v,f,min,max)=>v!==''&&v!=null&&Number.isFinite(Number(v))?Math.max(min,Math.min(max,Math.round(Number(v)))):f;
+function cleanLuvCustom(c={}){
+ c=c&&typeof c==='object'?c:{};
+ const out={base:luvIndex(c.base,0,0,5),bodyColor:luvColor(c.bodyColor),accentColor:luvColor(c.accentColor),eyeColor:luvColor(c.eyeColor)};
+ const defaults={eyes:0,nose:0,mouth:6,ears:3,horns:-1,antennae:-1,wings:-1,tail:0};
+ for(const [k] of luvParts)out[k]=luvIndex(c[k],defaults[k],-1,17);
+ return out;
+}
+let creatorAtlas=null,creatorFailed=false,luvCategory='eyes',luvClose=false;
+const creatorTints=new Map();
+function creatorReady(){return !!(creatorAtlas?.complete&&creatorAtlas.naturalWidth&&!creatorFailed)}
+function creatorLoad(){
+ if(creatorAtlas&&!creatorFailed)return;
+ creatorFailed=false;creatorAtlas=new Image();
+ creatorAtlas.onload=()=>{creatorTints.clear();frames.clear();const s=$('luvCreatorStatus');if(s)s.textContent='';paintLuvThumbs();paintVisible(true);window.DLCWingsRefreshAvatars?.();window.DLCGardenVisitors?.draw()};
+ creatorAtlas.onerror=()=>{creatorFailed=true;const s=$('luvCreatorStatus');if(s)s.textContent=T('Controleer of luvymone-creator-atlas-v1.webp is geüpload.','Check that luvymone-creator-atlas-v1.webp is uploaded.');frames.clear()};
+ const url='luvymone-creator-atlas-v1.webp',direct=()=>{creatorAtlas.src=url};
+ if(typeof caches==='undefined'||typeof fetch!=='function'||typeof URL.createObjectURL!=='function'){direct();return}
+ (async()=>{try{const c=await caches.open('dlc1111-luvymone-creator-v1'),key=new URL(url,window.location.href).href;let resp=await c.match(key);if(!resp){resp=await fetch(key,{cache:'no-cache'});if(!resp.ok)throw Error('artwork unavailable');try{await c.put(key,resp.clone())}catch(_){}}
+ const obj=URL.createObjectURL(await resp.blob()),load=creatorAtlas.onload,err=creatorAtlas.onerror;
+ creatorAtlas.onload=()=>{URL.revokeObjectURL(obj);load()};creatorAtlas.onerror=()=>{URL.revokeObjectURL(obj);creatorAtlas.onload=load;creatorAtlas.onerror=err;direct()};creatorAtlas.src=obj;
+ }catch(_){direct()}})();
+}
+function creatorSprite(g,i,x,y,w,h,tint='original',mirror=false){
+ const [sx,sy,sw,sh]=creatorBoxes[i];
+ g.save();if(mirror){g.translate(x+w/2,y);g.scale(-1,1);x=-w/2;y=0}
+ if(tint==='original')g.drawImage(creatorAtlas,sx,sy,sw,sh,x,y,w,h);
+ else{
+  const key=i+':'+tint;let c=creatorTints.get(key);
+  if(!c){c=document.createElement('canvas');c.width=sw;c.height=sh;const q=c.getContext('2d',{willReadFrequently:true});q.drawImage(creatorAtlas,sx,sy,sw,sh,0,0,sw,sh);
+   const p=q.getImageData(0,0,sw,sh),d=p.data,rr=parseInt(tint.slice(1,3),16),gg=parseInt(tint.slice(3,5),16),bb=parseInt(tint.slice(5,7),16);
+   for(let j=0;j<d.length;j+=4){if(!d[j+3])continue;const l=(d[j]*.25+d[j+1]*.60+d[j+2]*.15)/255,shade=Math.min(1,l*1.12),shine=Math.max(0,(l-.76)/.24)*.27,amount=(i>=6&&i<12)?Math.max(0,Math.min(1,(Math.max(d[j],d[j+1],d[j+2])-Math.min(d[j],d[j+1],d[j+2]))/70)):0.86;
+    d[j]=d[j]*(1-amount)+(rr*shade+(255-rr)*shine)*amount;d[j+1]=d[j+1]*(1-amount)+(gg*shade+(255-gg)*shine)*amount;d[j+2]=d[j+2]*(1-amount)+(bb*shade+(255-bb)*shine)*amount}
+   q.putImageData(p,0,0);if(creatorTints.size>=48)creatorTints.delete(creatorTints.keys().next().value);creatorTints.set(key,c)
+  }g.drawImage(c,x,y,w,h)
+ }g.restore();
+}
+const luvVariantShape=(k,n)=>n===1?(k==='eyes'?[1.02,.72]:[.79,.79]):n===2?(k==='eyes'?[1.07,1.26]:[1.13,1.16]):[1,1];
+function luvPartName(k,v){if(v<0)return T('Geen','None');return luvPartByKey[k][4][Math.floor(v/3)]+' · '+(v%3===0?T('Origineel','Original'):v%3===1?T(k==='eyes'?'Smal':'Klein',k==='eyes'?'Narrow':'Petite'):T(k==='eyes'?'Groot':'Sierlijk',k==='eyes'?'Big':'Large'))}
+function luvPartImage(g,k,v,cx,cy,w,h,tint='original',align='center',mirror=false){
+ if(v<0)return;
+ const i=luvPartByKey[k][1]+Math.floor(v/3),box=creatorBoxes[i],[vx,vy]=luvVariantShape(k,v%3);
+ const f=Math.min(w/box[2],h/box[3]),dw=box[2]*f*vx,dh=box[3]*f*vy;
+ creatorSprite(g,i,cx-dw/2,cy-(align==='bottom'?dh:align==='top'?0:dh/2),dw,dh,tint,mirror);
+}
+function luvCreatorDraw(g,a,phase,detail=false){
+ if(!creatorReady()){g.fillStyle='#885473';g.font='4.4px sans-serif';g.textAlign='center';g.fillText(creatorFailed?T('Illustratie ontbreekt','Artwork missing'):T('Illustratie laden…','Loading artwork…'),50,51);return}
+ const c=cleanLuvCustom(a.custom),i=c.base,box=creatorBoxes[i],t=phase*Math.PI*2,s=Math.sin(t),move=a.motion||'sway';
+ const dh=[67,67,65,68,57,65][i],dw=dh*box[2]/box[3],top=88-dh,headW=dw*[.95,.99,.88,.95,.66,.77][i],headH=dh*[.46,.35,.60,.44,.55,.54][i],ey=top+headH*.48;
+ const accent=c.accentColor,body=c.bodyColor;
+ // Fit the tallest head decoration and widest rear part inside the preview.
+ const earIndex=Math.floor(c.ears/3),earWidth=Math.min(84,headW*(earIndex===3?1.50:1.55)),earHeight=Math.min(38,headH*(earIndex===0?1.25:.85));
+ const headParts=[['ears',c.ears,50,top+headH*(earIndex===3?.46:.20),earWidth,earHeight],['antennae',c.antennae,50,top+headH*.13,Math.min(75,headW*1.08),Math.min(26,top+3)],['horns',c.horns,50,top+headH*.19,Math.min(78,headW*1.37),Math.min(25,top+2)]];
+ let minY=top,minX=50-dw/2,maxX=50+dw/2,maxY=88;
+ const include=(k,v,x,y,w,h,align)=>{if(v<0)return;const b=creatorBoxes[luvPartByKey[k][1]+Math.floor(v/3)],[vx,vy]=luvVariantShape(k,v%3),f=Math.min(w/b[2],h/b[3]),ww=b[2]*f*vx,hh=b[3]*f*vy;
+  minX=Math.min(minX,x-ww/2);maxX=Math.max(maxX,x+ww/2);minY=Math.min(minY,y-(align==='bottom'?hh:hh/2));maxY=Math.max(maxY,y+(align==='bottom'?0:hh/2))};
+ for(const part of headParts)include(...part,'bottom');
+ include('tail',c.tail,Math.min(82,50+dw*.47),72,Math.min(37,dw*.77),43,'center');
+ include('wings',c.wings,50,top+dh*.53,Math.min(85,dw*2.35),58,'center');
+ const fit=Math.min((a.size||100)/100,43/Math.max(1,50-minY,maxY-50,50-minX,maxX-50));
+ if(!detail&&a.effect!=='none'&&a.effect){g.save();for(let j=0;j<6;j++){const v=(phase+j/6)%1,x=50+Math.cos(v*6.28+j)*42,y=50+Math.sin(v*6.28+j)*37;g.globalAlpha=.35+.5*Math.sin(Math.PI*v);g.fillStyle=a.effect==='hearts'?'#ff8dbd':a.effect==='stars'?'#ffdc87':accent==='original'?'#e7b6ff':accent;g.beginPath();if(a.effect==='hearts'){g.moveTo(x,y+2);g.bezierCurveTo(x-4,y-1,x-1,y-4,x,y-1);g.bezierCurveTo(x+1,y-4,x+4,y-1,x,y+2)}else{g.moveTo(x,y-2.6);g.lineTo(x+.7,y-.7);g.lineTo(x+2.6,y);g.lineTo(x+.7,y+.7);g.lineTo(x,y+2.6);g.lineTo(x-.7,y+.7);g.lineTo(x-2.6,y);g.lineTo(x-.7,y-.7)}g.fill()}g.restore()}
+ g.save();
+ if(detail){g.translate(50,49);const zoom=Math.min(2.5,68/headW);g.scale(zoom,zoom);g.translate(-50,-ey)}
+ else{g.translate(50,50-(move==='float'?3.5*s:move==='bounce'?3.2*Math.abs(s):move==='sway'?s*.8:0));g.rotate(move==='sway'?.025*s:0);const size=fit;g.scale(size,size);g.translate(-50,-50)}
+ // Root positions follow the base body proportions. Rear layers are painted before the body.
+ luvPartImage(g,'tail',c.tail,Math.min(82,50+dw*.47),72,Math.min(37,dw*.77),43,accent,'center');
+ luvPartImage(g,'wings',c.wings,50,top+dh*.53,Math.min(85,dw*2.35),58,accent);
+ for(const part of headParts)luvPartImage(g,...part,part[0]==='ears'?body:accent,'bottom');
+ creatorSprite(g,i,50-dw/2,top,dw,dh,body);
+ // Eyes and nose share one face coordinate system, independent of body type and zoom.
+ luvPartImage(g,'eyes',c.eyes,50,ey,headW*.77,headH*.28,c.eyeColor);
+ luvPartImage(g,'nose',c.nose,50,top+headH*.68,headW*.15,headH*.15,accent);
+ luvPartImage(g,'mouth',c.mouth,50,top+headH*.83,headW*.27,headH*.16,'original');
+ g.restore()
+}
+function luvNewCustom(c={},name){return cleanAvatar({renderStyle:'luvymone',name:name||T('Mijn Luvymone','My Luvymone'),luvymone:{mode:'custom',custom:c,motion:'sway'}})}
+function luvRandomCustom(a){const pick=x=>x[Math.floor(Math.random()*x.length)],c={base:a.luvymone.custom.base,bodyColor:pick(luvColorList)[0],accentColor:pick(['original','original',...luvColorList.map(q=>q[0])]),eyeColor:'original'};for(const [k] of luvParts)c[k]=Math.floor(Math.random()*18);return cleanAvatar({...a,luvymone:{...a.luvymone,custom:c}})}
+function luvColorsMarkup(k,c,title){return '<label for="luvc-'+k+'">'+title+'</label><select id="luvc-'+k+'">'+options([...luvColorList.map(q=>[q[0],T(q[1],q[2])]),...(!luvColorList.some(q=>q[0]===c[k])?[[c[k],T('Eigen kleur','Custom color')]]:[])],c[k])+'</select><input type="color" id="luvc-pick-'+k+'" aria-label="'+title+' · '+T('Eigen kleur','Custom color')+'" value="'+(c[k]==='original'?'#f5dfc9':c[k])+'">'}
+function luvCreatorFields(a){
+ const c=a.custom,p=luvPartByKey[luvCategory];return '<p id="luvCreatorStatus" role="status">'+(creatorReady()?'':creatorFailed?T('Illustratiebestand niet beschikbaar.','Artwork file unavailable.'):T('Illustraties laden…','Loading artwork…'))+'</p>'+
+ '<h4>'+T('6 basisvormen','6 base shapes')+'</h4><div class="anime-grid">'+luvBases.map((n,i)=>'<button type="button" class="anime-card" data-luv-base="'+i+'" aria-pressed="'+(c.base===i)+'"><canvas width="112" height="112" data-luv-base-thumb="'+i+'"></canvas><span>'+T(n[0],n[1])+'</span></button>').join('')+'</div>'+
+ '<h4>'+T('Stel je Luvymone samen','Design your Luvymone')+'</h4><label for="luvPartCategory">'+T('Kies onderdeel','Choose a part')+'</label><select id="luvPartCategory">'+options(luvParts.map(q=>[q[0],T(q[2],q[3])]),luvCategory)+'</select>'+
+ '<p><strong>'+T(p[2],p[3])+'</strong> · '+T('18 varianten + geen','18 variations + none')+'</p><div class="anime-grid">'+[-1,...Array.from({length:18},(_,i)=>i)].map(v=>'<button type="button" class="anime-card" data-luv-part="'+luvCategory+'" data-luv-value="'+v+'" aria-pressed="'+(c[luvCategory]===v)+'">'+(v<0?'<span>×</span>':'<canvas width="112" height="112" data-luv-part-thumb="'+luvCategory+':'+v+'"></canvas>')+'<span>'+luvPartName(luvCategory,v)+'</span></button>').join('')+'</div>'+
+ '<h4>'+T('Kleuren','Colors')+'</h4>'+luvColorsMarkup('bodyColor',c,T('Lichaamskleur','Body color'))+luvColorsMarkup('eyeColor',c,T('Oogkleur','Eye color'))+luvColorsMarkup('accentColor',c,T('Onderdelen / accessoires','Parts / accessories'))+
+ '<button type="button" id="luvClose" aria-pressed="'+luvClose+'">'+(luvClose?T('Volledig Luvymone','Full Luvymone'):T('Gezicht van dichtbij','Close-up face'))+'</button><button type="button" id="luvPreviewJump">↑ '+T('Bekijk Luvymone','View Luvymone')+'</button>';
+}
+function paintCreatorThumbs(r){
+ if(!creatorReady())return;
+ for(const el of r.querySelectorAll('[data-luv-base-thumb]')){const g=el.getContext('2d');g.clearRect(0,0,el.width,el.height);g.save();g.scale(el.width/100,el.height/100);luvCreatorDraw(g,{custom:{base:Number(el.dataset.luvBaseThumb),tail:-1},motion:'idle'},0);g.restore()}
+ for(const el of r.querySelectorAll('[data-luv-part-thumb]')){const [key,v]=el.dataset.luvPartThumb.split(':'),g=el.getContext('2d');g.clearRect(0,0,el.width,el.height);g.save();g.scale(el.width/100,el.height/100);luvPartImage(g,key,Number(v),50,50,76,76);g.restore()}
+}
+function bindCreator(r){
+ const change=part=>{draft=cleanAvatar({...draft,luvymone:{...draft.luvymone,custom:{...draft.luvymone.custom,...part}}});frames.clear();paintVisible(true)};
+ $('luvPartCategory').onchange=e=>{luvCategory=valid(e.target.value,luvParts.map(q=>q[0]),'eyes');mount()};
+ for(const b of r.querySelectorAll('[data-luv-base]'))b.onclick=()=>{change({base:Number(b.dataset.luvBase)});for(const q of r.querySelectorAll('[data-luv-base]'))q.setAttribute('aria-pressed',String(q===b))};
+ for(const b of r.querySelectorAll('[data-luv-part]'))b.onclick=()=>{change({[b.dataset.luvPart]:Number(b.dataset.luvValue)});for(const q of r.querySelectorAll('[data-luv-part]'))q.setAttribute('aria-pressed',String(q===b))};
+ for(const k of ['bodyColor','eyeColor','accentColor']){
+  $('luvc-'+k).onchange=e=>{change({[k]:e.target.value});if(draft.luvymone.custom[k]!=='original')$('luvc-pick-'+k).value=draft.luvymone.custom[k]};
+  $('luvc-pick-'+k).onchange=e=>{change({[k]:e.target.value});mount()};
+ }
+ $('luvClose').onclick=()=>{luvClose=!luvClose;mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'})};
+ $('luvPreviewJump').onclick=()=>$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});
+ if(creatorFailed)creatorLoad();
+}
+
+function cleanLuvymone(v){
+ if(v.renderStyle!=='luvymone')return {};
+ const u=v.luvymone&&typeof v.luvymone==='object'?v.luvymone:{},species=Object.hasOwn(luvById,u.species)?u.species:'lovelli';
+ return {renderStyle:'luvymone',luvymone:{species,mode:u.mode==='custom'?'custom':'preset',custom:cleanLuvCustom(u.custom),motion:valid(u.motion,luvMoves.map(q=>q[0]),luvDefaultMove(species)),effect:valid(u.effect,luvEffects.map(q=>q[0]),'none'),size:Math.round(numMod(u.size,55,105,100))}};
+}
+function luvNew(species='lovelli',name){const q=luvById[species]||luvRoster[25];return cleanAvatar({renderStyle:'luvymone',name:name||q.name,luvymone:{species:q.id}})}
+function luvLoad(){
+ if(luvAtlas&&!luvFailed)return;
+ luvFailed=false;luvAtlas=new Image();
+ luvAtlas.onload=()=>{frames.clear();const status=$('luvStatus');if(status)status.textContent='';paintLuvThumbs();paintVisible(true);window.DLCWingsRefreshAvatars?.();window.DLCGardenVisitors?.draw()};
+ luvAtlas.onerror=()=>{luvFailed=true;const e=$('luvStatus');if(e)e.textContent=T('Luvymone-afbeeldingen niet geladen. Controleer het atlasbestand en je verbinding.','Luvymone images could not load. Check the atlas file and your connection.');frames.clear()};
+ const url='luvymone-atlas-v1.webp',direct=()=>{luvAtlas.src=url};
+ // Versioned asset cache independent of the existing service worker.
+ // Fetch once, then use cached bytes even when offline.
+ if(typeof caches==='undefined'||typeof fetch!=='function'||typeof URL.createObjectURL!=='function'){direct();return}
+ (async()=>{try{
+  const c=await caches.open('dlc1111-luvymone-v1'),key=new URL(url,window.location.href).href;
+  let response=await c.match(key);
+  if(!response){response=await fetch(key,{cache:'no-cache'});if(!response.ok)throw new Error('Luvymone artwork unavailable');try{await c.put(key,response.clone())}catch(_){}}
+  const objectURL=URL.createObjectURL(await response.blob()),onload=luvAtlas.onload,onerror=luvAtlas.onerror;
+  luvAtlas.onload=()=>{URL.revokeObjectURL(objectURL);onload()};
+  luvAtlas.onerror=()=>{URL.revokeObjectURL(objectURL);luvAtlas.onload=onload;luvAtlas.onerror=onerror;direct()};
+  luvAtlas.src=objectURL;
+ }catch(_){direct()}})();
+}
+function luvReady(){return !!(luvAtlas?.complete&&luvAtlas.naturalWidth&&!luvFailed)}
+function drawLuv(g,a,phase,detail=false){
+ if(a?.mode==='custom'){luvCreatorDraw(g,a,phase,detail);return}
+ const q=luvById[a?.species]||luvRoster[25];
+ if(!luvReady()){g.fillStyle='#885473';g.font='4.4px sans-serif';g.textAlign='center';g.fillText(luvFailed?T('Illustratie ontbreekt','Artwork missing'):T('Illustratie laden…','Loading artwork…'),50,51);return}
+ const [x,y,w,h]=q.box,t=phase*Math.PI*2,s=Math.sin(t),move=a.motion||luvDefaultMove(q.id),effect=a.effect||'none';
+ const factor=Math.min(87/w,84/h)*(a.size||100)/100,dw=w*factor,dh=h*factor;
+ let lift=move==='float'?4.2*s:move==='bounce'?5.0*Math.abs(s):move==='sway'?1.1*s:0;
+ const rotate=move==='sway'?.035*s:move==='float'?.025*s:0;
+ if(effect!=='none'){
+  g.save();
+  for(let i=0;i<5;i++){
+   const k=(phase+i/5)%1,px=50+Math.cos(k*6.28+i)*42,py=50+Math.sin(k*6.28+i)*36;
+   const r=1.35+.65*Math.sin(k*Math.PI),color=effect==='hearts'?'#ff8dbd':effect==='stars'?'#ffdc87':q.color;
+   g.globalAlpha=.30+.55*Math.sin(k*Math.PI);g.fillStyle=color;
+   g.beginPath();
+   if(effect==='hearts'||effect==='element'&&q.family==='love'){
+    g.moveTo(px,py+r*1.35);g.bezierCurveTo(px-r*2.7,py-r*.3,px-r,py-r*2,px,py-r*.55);g.bezierCurveTo(px+r,py-r*2,px+r*2.7,py-r*.3,px,py+r*1.35);
+   }else{g.moveTo(px,py-r*2);g.lineTo(px+r*.62,py-r*.62);g.lineTo(px+r*2,py);g.lineTo(px+r*.62,py+r*.62);g.lineTo(px,py+r*2);g.lineTo(px-r*.62,py+r*.62);g.lineTo(px-r*2,py);g.lineTo(px-r*.62,py-r*.62)}
+   g.closePath();g.fill()
+  }g.restore();
+ }
+ g.save();g.translate(50,50-lift+(move==='float'?0:2));g.rotate(rotate);
+ const squash=move==='bounce'?1-.035*Math.cos(t*2):1;
+ g.scale(1/squash,squash);
+ g.drawImage(luvAtlas,q.col*384+x,q.row*384+y,w,h,-dw/2,-dh/2,dw,dh);g.restore()
+}
+function luvFields(d){
+ const a=d.luvymone,q=luvById[a.species],family=luvFamilies.find(f=>f[0]===luvFilter)||luvFamilies[5];
+ const filter=[['all',T('Alle 30 Luvymones','All 30 Luvymones')],...luvFamilies.map(f=>[f[0],T(f[1],f[2])])];
+ const show=luvFilter==='all'?luvRoster:luvRoster.filter(s=>s.family===family[0]);
+ return '<div class="av-mode-choice" role="group"><button type="button" id="luvPresetMode" aria-pressed="'+(a.mode!=='custom')+'">🎨 30 Luvymones</button><button type="button" id="luvCustomMode" aria-pressed="'+(a.mode==='custom')+'">✨ '+T('Creëer je eigen','Create your own')+'</button></div>'+
+ (a.mode==='custom'?luvCreatorFields(a):'<p class="anime-note">Luvymone · The First Generation</p><p id="luvStatus" role="status">'+(luvReady()?'':luvFailed?T('Illustratiebestand niet beschikbaar.','Artwork file unavailable.'):T('Illustraties laden…','Loading artwork…'))+'</p>'+
+ '<label for="luvFamily">'+T('Element / familie','Element / family')+'</label><select id="luvFamily">'+options(filter,luvFilter)+'</select>'+
+ '<div class="anime-grid">'+show.map(s=>'<button type="button" class="anime-card" data-luv-species="'+s.id+'" aria-pressed="'+(s.id===a.species)+'"><canvas width="112" height="112" data-luv-thumb="'+s.id+'"></canvas><span>'+s.name+'</span></button>').join('')+'</div>'+
+ '<p><strong>'+q.name+'</strong> · '+T(...luvFamilies[q.row].slice(1,3))+'</p>')+
+ '<label for="luvMotion">'+T('Beweging','Movement')+'</label><select id="luvMotion">'+options(luvMoves.map(m=>[m[0],T(m[1],m[2])]),a.motion)+'</select>'+
+ '<label for="luvEffect">'+T('Magisch effect','Magic effect')+'</label><select id="luvEffect">'+options(luvEffects.map(m=>[m[0],T(m[1],m[2])]),a.effect)+'</select>'+
+ '<label for="luvSize">'+T('Grootte','Size')+' <span id="luvSizeValue">'+a.size+'%</span></label><input id="luvSize" type="range" min="55" max="105" step="1" value="'+a.size+'">';
+}
+function paintLuvThumbs(){const r=$('avRoot');if(!r)return;if(luvReady())for(const c of r.querySelectorAll('[data-luv-thumb]'))paint(c,'luvymone-'+c.dataset.luvThumb,0);paintCreatorThumbs(r)}
+function bindLuv(r){
+ if(draft.renderStyle!=='luvymone')return;
+ if(luvFailed)luvLoad();
+ const setMode=mode=>{if(draft.luvymone.mode===mode)return;const u=draft.luvymone,q=luvById[u.species];draft=cleanAvatar({...draft,id:uid(),name:mode==='custom'?T('Mijn Luvymone','My Luvymone'):q.name,luvymone:{...u,mode}});luvClose=false;message='';mount()};
+ $('luvPresetMode').onclick=()=>setMode('preset');$('luvCustomMode').onclick=()=>setMode('custom');
+ if(draft.luvymone.mode==='custom')bindCreator(r);
+ if($('luvFamily'))$('luvFamily').onchange=e=>{luvFilter=e.target.value;mount()};
+ for(const b of r.querySelectorAll('[data-luv-species]'))b.onclick=()=>{
+  const id=b.dataset.luvSpecies,q=luvById[id],old=luvById[draft.luvymone.species];if(!q)return;
+  const name=draft.name===old?.name||!draft.name?q.name:draft.name,motion=draft.luvymone.motion===luvDefaultMove(old?.id)?luvDefaultMove(id):draft.luvymone.motion;
+  draft=cleanAvatar({...draft,name,luvymone:{...draft.luvymone,species:id,motion}});mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});
+ };
+ $('luvMotion').onchange=e=>{draft=cleanAvatar({...draft,luvymone:{...draft.luvymone,motion:e.target.value}});paintVisible(true)};
+ $('luvEffect').onchange=e=>{draft=cleanAvatar({...draft,luvymone:{...draft.luvymone,effect:e.target.value}});paintVisible(true)};
+ $('luvSize').oninput=e=>{draft=cleanAvatar({...draft,luvymone:{...draft.luvymone,size:e.target.value}});$('luvSizeValue').textContent=draft.luvymone.size+'%';paintVisible(true)};
+}
+
 const routes=[
  ['home','Home','Home'],['music','Muziek','Music'],['explore','Ontdek','Explore'],['favorites','Favorieten','Favorites'],['settings','Instellingen','Settings'],
  ['liorgarden','Lior’s Light Garden','Lior’s Light Garden'],['liorwings','Wings of Imagination','Wings of Imagination'],['mood','Muziek voor je stemming','Music for your mood'],
@@ -3844,7 +4064,7 @@ function randomAnime(a){
 }
 
 function cleanAvatar(v={}){
- return {id:safeId(v.id)||uid(),name:String(v.name||T('Mijn poppetje','My avatar')).trim().slice(0,30)||T('Mijn poppetje','My avatar'),skin:valid(v.skin,skin,skin[2]),hair:valid(v.hair,hair,hair[0]),shirt:valid(v.shirt,shirts,shirts[0]),pants:valid(v.pants,pants,pants[0]),style:valid(v.style,styles,'short'),move:valid(v.move,moves,'wave'),extra:valid(v.extra,extras,'none'),eyes:valid(v.eyes,eyes,eyes[0]),shoes:valid(v.shoes,shoes,shoes[1]),top:valid(v.top,tops,'tee'),bottom:valid(v.bottom,bottoms,'pants'),accessory:valid(v.accessory,accessories,'none'),face:valid(v.face,faces,'smile'),symbol:valid(v.symbol,symbols,'star'),...cleanDivine(v),...cleanArt(v),...cleanUnicorn(v),...cleanAnime(v)}
+ return {id:safeId(v.id)||uid(),name:String(v.name||T('Mijn poppetje','My avatar')).trim().slice(0,30)||T('Mijn poppetje','My avatar'),skin:valid(v.skin,skin,skin[2]),hair:valid(v.hair,hair,hair[0]),shirt:valid(v.shirt,shirts,shirts[0]),pants:valid(v.pants,pants,pants[0]),style:valid(v.style,styles,'short'),move:valid(v.move,moves,'wave'),extra:valid(v.extra,extras,'none'),eyes:valid(v.eyes,eyes,eyes[0]),shoes:valid(v.shoes,shoes,shoes[1]),top:valid(v.top,tops,'tee'),bottom:valid(v.bottom,bottoms,'pants'),accessory:valid(v.accessory,accessories,'none'),face:valid(v.face,faces,'smile'),symbol:valid(v.symbol,symbols,'star'),...cleanDivine(v),...cleanArt(v),...cleanUnicorn(v),...cleanAnime(v),...cleanLuvymone(v)}
 }
 let data={motion:!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,roam:true,avatars:[],placements:{}};
 try{const x=JSON.parse(localStorage.getItem(KEY)||'{}');data.motion=typeof x.motion==='boolean'?x.motion:data.motion;data.roam=x.roam!==false;data.avatars=(Array.isArray(x.avatars)?x.avatars:[]).slice(0,MAX).filter(q=>q&&typeof q==='object').map(v=>cleanAvatar(v.renderStyle==='anime'&&v.anime?.mode==='custom'&&!v.anime.wardrobe?{...v,anime:{...v.anime,wardrobe:'sets'}}:v));if(x.placements&&typeof x.placements==='object')for(const [id] of routes)if(typeof x.placements[id]==='string')data.placements[id]=x.placements[id].slice(0,40)}catch(_){}
@@ -4024,7 +4244,8 @@ const fallbackAuren={skin:skin[4],hair:hair[1],shirt:shirts[0],pants:pants[2],st
 function paint(canvas,id,tick=0,avatar=null,yaw=0){if(!canvas)return;const g=canvas.getContext('2d');g.clearRect(0,0,canvas.width,canvas.height);g.save();g.scale(canvas.width/100,canvas.height/100);g.lineCap='round';g.lineJoin='round';const phase=((tick%20)+20)%20/20;
  if(id?.startsWith('dexter-')&&window.DLCDexterSprite){const d=window.DLCDexterSprite(id,tick);if(d)g.drawImage(d,0,0,100,100)}
  else if(id?.startsWith('pet-'))animal(g,id,phase);
- else if(avatar||id?.startsWith('own-')){const a=avatar||getAvatar(id);if(a){if(a.renderStyle==='anime'){drawAnime(g,a,phase,id==='own-draft'&&animeDetail)}else if(a.renderStyle==='unicorn'){drawUnicorn(g,a,phase)}else if(a.renderStyle==='art'){if(!drawFantasy(g,a,phase)){g.fillStyle='#885473';g.font='5px sans-serif';g.textAlign='center';g.fillText(T('Illustratie laden…','Loading illustration…'),50,51)}}else if(a.renderStyle==='divine'){const pic=Divine3D.render(a,phase,yaw);if(pic)g.drawImage(pic,0,0,100,100);else human(g,a,phase)}else human(g,a,phase)}}
+ else if(id?.startsWith('luvymone-')){const species=id.slice(9);if(luvById[species])drawLuv(g,{species,motion:luvDefaultMove(species),size:100,effect:'none'},phase)}
+ else if(avatar||id?.startsWith('own-')){const a=avatar||getAvatar(id);if(a){if(a.renderStyle==='luvymone'){drawLuv(g,a.luvymone,phase,id==='own-draft'&&luvClose)}else if(a.renderStyle==='anime'){drawAnime(g,a,phase,id==='own-draft'&&animeDetail)}else if(a.renderStyle==='unicorn'){drawUnicorn(g,a,phase)}else if(a.renderStyle==='art'){if(!drawFantasy(g,a,phase)){g.fillStyle='#885473';g.font='5px sans-serif';g.textAlign='center';g.fillText(T('Illustratie laden…','Loading illustration…'),50,51)}}else if(a.renderStyle==='divine'){const pic=Divine3D.render(a,phase,yaw);if(pic)g.drawImage(pic,0,0,100,100);else human(g,a,phase)}else human(g,a,phase)}}
  else if(id?.startsWith('earth-')||id?.startsWith('warrior-')){if(!drawNewCompanion(g,id,phase))human(g,{...fallbackDLC,shirt:'#ecf2f7',pants:'#f5e6ca',extra:'rosewings',top:'tunic',move:'float'},phase)}
  else if(id?.startsWith('dlc-')||id?.startsWith('lior-')||id?.startsWith('shiany-')||id?.startsWith('auren-')){if(!drawAtlas(g,id,phase))human(g,{...(id.startsWith('dlc-')?fallbackDLC:id.startsWith('shiany-')?fallbackShiany:id.startsWith('auren-')?fallbackAuren:fallbackLior),move:id.endsWith('dance')?'dance':id.endsWith('fly')?'float':'wave'},phase)}
  g.restore();}
@@ -4049,6 +4270,8 @@ let message='';
 loadAnimeArt();
 kitLoad();
 wardLoad();
+luvLoad();
+creatorLoad();
 function escape(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const options=(a,current)=>a.map(([v,n])=>'<option value="'+escape(v)+'"'+(v===current?' selected':'')+'>'+escape(n)+'</option>').join('');
 const choicesWithOwn=()=>[['none',T('Geen poppetje','No avatar')],...choices.map(q=>[q[0],T(q[1],q[2])]),...data.avatars.map(a=>['own-'+a.id,a.name])];
@@ -4059,17 +4282,17 @@ function mount(){
  const v=$('view');if(!v)return;v.innerHTML='<section id="avRoot" translate="no"></section>';const r=$('avRoot');
  const localized={short:T('Kort','Short'),curly:T('Krullen','Curly'),long:T('Lang steil','Long straight'),wavy:T('Lang golvend','Long wavy'),bob:T('Boblijn','Bob'),ponytail:T('Paardenstaart','Ponytail'),bun:T('Knot','Bun'),braids:T('Vlechten','Braids'),locks:T('Dreads / locks','Locks'),afro:T('Afro','Afro'),spiky:T('Stekelig','Spiky'),wrap:T('Witte hoofddoek','White headwrap'),hijab:T('Hijab','Hijab'),bald:T('Kaal','Bald'),wave:T('Zwaaien','Wave'),dance:T('Dansen','Dance'),float:T('Zweven','Float'),idle:T('Rustig','Idle'),walk:T('Lopen','Walk'),jump:T('Springen','Jump'),cheer:T('Juichen','Cheer'),bow:T('Buigen','Bow'),sleep:T('Slapen','Sleep'),none:T('Geen','None'),wings:T('Witte engelenvleugels','White angel wings'),butterfly:T('Vlindervleugels','Butterfly wings'),halo:T('Halo','Halo'),rosewings:T('Roze engelenvleugels','Pink angel wings'),goldwings:T('Gouden engelenvleugels','Golden angel wings'),fairy:T('Feeënvleugels','Fairy wings'),tee:T('T-shirt','T-shirt'),hoodie:T('Hoodie','Hoodie'),jacket:T('Jasje','Jacket'),sweater:T('Trui','Sweater'),jersey:T('Sportshirt','Sports jersey'),tunic:T('Tuniek','Tunic'),dress:T('Jurk','Dress'),pants:T('Lange broek','Trousers'),shorts:T('Korte broek','Shorts'),skirt:T('Rok','Skirt'),glasses:T('Bril','Glasses'),sunglasses:T('Zonnebril','Sunglasses'),crown:T('Kroon','Crown'),headphones:T('Koptelefoon','Headphones'),scarf:T('Sjaal','Scarf'),cap:T('Pet','Cap'),smile:T('Glimlach','Smile'),laugh:T('Lachen','Laugh'),calm:T('Rustig','Calm'),wink:T('Knipoog','Wink'),star:T('Ster','Star'),heart:T('Hart','Heart'),moon:T('Maan','Moon'),sun:T('Zon','Sun')};
  const select=(id,key,title,values)=>'<label for="'+id+'">'+title+'</label><select id="'+id+'">'+options(values.map(v=>[v,key==='accessory'&&v==='bow'?T('Strik','Hair bow'):localized[v]]),draft[key])+'</select>';
- const divine=draft.renderStyle==='divine',illustrated=draft.renderStyle==='art',unicorn=draft.renderStyle==='unicorn',anime=draft.renderStyle==='anime';
- const modeButtons='<div class="av-mode-choice" role="group" aria-label="'+T('Avatarstijl','Avatar style')+'"><button id="avClassic" type="button" aria-pressed="'+(!divine&&!illustrated&&!unicorn&&!anime)+'">🌈 Classic</button><button id="avDivine" type="button" aria-pressed="'+divine+'">✦ Divine 3D</button><button id="avArt" type="button" aria-pressed="'+illustrated+'">🪽 Fantasy Art</button><button id="avUnicorn" type="button" aria-pressed="'+unicorn+'">🦄 '+T('Eenhoorn','Unicorn')+'</button><button id="avAnime" type="button" aria-pressed="'+anime+'">🌸 Anime Style</button></div>';
+ const divine=draft.renderStyle==='divine',illustrated=draft.renderStyle==='art',unicorn=draft.renderStyle==='unicorn',anime=draft.renderStyle==='anime',luv=draft.renderStyle==='luvymone';
+ const modeButtons='<div class="av-mode-choice" role="group" aria-label="'+T('Avatarstijl','Avatar style')+'"><button id="avClassic" type="button" aria-pressed="'+(!divine&&!illustrated&&!unicorn&&!anime&&!luv)+'">🌈 Classic</button><button id="avDivine" type="button" aria-pressed="'+divine+'">✦ Divine 3D</button><button id="avArt" type="button" aria-pressed="'+illustrated+'">🪽 Fantasy Art</button><button id="avUnicorn" type="button" aria-pressed="'+unicorn+'">🦄 '+T('Eenhoorn','Unicorn')+'</button><button id="avAnime" type="button" aria-pressed="'+anime+'">🌸 Anime Style</button><button id="avLuvymone" type="button" aria-pressed="'+luv+'">💖 Luvymone</button></div>';
  const rotate=divine?'<div class="av-d3-rotate"><label for="avYaw">'+T('Draai je personage','Rotate character')+' <span id="avYawValue">'+Math.round(previewYaw*180/Math.PI)+'°</span></label><div class="av-rotation-row"><button type="button" id="avFront" aria-label="'+T('Voorkant','Front view')+'">↺</button><input id="avYaw" type="range" min="-180" max="180" step="5" value="'+Math.round(previewYaw*180/Math.PI)+'"></div></div>':'';
  const classicFields=paletteMarkup('skin',T('Huidskleur','Skin tone'),skin)+paletteMarkup('hair',T('Haarkleur','Hair color'),hair)+
  select('avStyle','style',T('Haar / hoofdbedekking','Hair / headwear'),styles)+paletteMarkup('eyes',T('Oogkleur','Eye color'),eyes)+select('avFace','face',T('Gezichtsuitdrukking','Expression'),faces)+
  '<h3>'+T('Kleding','Clothing')+'</h3>'+select('avTop','top',T('Bovenkleding','Top style'),tops)+paletteMarkup('shirt',T('Kleur bovenkleding','Top color'),shirts)+select('avSymbol','symbol',T('Symbool op kleding','Clothing symbol'),symbols)+select('avBottom','bottom',T('Onderkleding','Bottom style'),bottoms)+paletteMarkup('pants',T('Kleur onderkleding','Bottom color'),pants)+paletteMarkup('shoes',T('Schoenkleur','Shoe color'),shoes)+
  '<h3>'+T('Extra’s & beweging','Accessories & movement')+'</h3>'+select('avExtra','extra',T('Vleugels / halo','Wings / halo'),extras)+select('avAccessory','accessory',T('Extra accessoire','Extra accessory'),accessories)+select('avMove','move',T('Beweging','Movement'),moves);
  r.innerHTML='<div class="panel av-heading"><button id="avBack">← '+T('Terug','Back')+'</button><h2>Living World · Avatar Studio</h2>'+modeButtons+'</div>'+
- '<section class="panel"><h3>'+(anime?'🌸 Divine Anime World':unicorn?'🦄 '+T('Eenhoorn Studio','Unicorn Creator'):illustrated?'Fantasy Illustration Studio':divine?'Divine Avatar Studio 3D':T('Jouw personage','Your character'))+'</h3><div class="av-preview '+(anime?'av-art-preview anime-preview':unicorn?'av-uni-preview':illustrated?'av-art-preview':divine?'av-d3-preview':'')+'"><canvas id="avPreview" width="'+((divine||illustrated||unicorn||anime)?420:300)+'" height="'+((divine||illustrated||unicorn||anime)?420:300)+'" aria-label="'+T('Voorbeeld van je avatar','Avatar preview')+'"></canvas>'+rotate+'</div>'+(anime&&draft.anime.mode==='custom'?'<button type="button" id="animeDetail" aria-pressed="'+animeDetail+'">'+(animeDetail?T('Volledig personage','Full character'):T('Gezicht van dichtbij','Close-up face'))+'</button>':'')+'<label for="avName">'+T('Naam','Name')+'</label><input id="avName" maxlength="30" value="'+escape(draft.name)+'">'+(anime?animeFields(draft):unicorn?uniFields(draft):illustrated?artFields(draft):divine?divineFields(draft,select):classicFields)+
- '<div class="av-buttons"><button id="avSave">♡ '+T('Bewaar avatar','Save avatar')+'</button><button id="avNew">＋ '+T('Nieuw','New')+'</button></div><button id="avGarden" type="button">🪷 '+T('Bewaar & plaats in Lior’s Light Garden','Save & place in Lior’s Light Garden')+'</button>'+(unicorn||anime?'<button id="avImagination" type="button">🌈 '+T('Bewaar & plaats in Lior’s Imagination','Save & place in Lior’s Imagination')+'</button>':'')+'<div class="av-buttons"><button id="avRandom">🎲 '+T('Verras me','Surprise me')+'</button><button id="avJumpPreview">↑ '+T('Bekijk avatar','View avatar')+'</button></div><h4>'+T('Mijn avatars','My avatars')+'</h4><div id="avSaved"></div></section>'+
- '<section class="panel"><h3>'+T('Kies een maatje','Choose a companion')+'</h3><label for="avTarget">'+T('Categorie','Category')+'</label><select id="avTarget">'+options(routes.map(q=>[q[0],T(q[1],q[2])]),target)+'</select><label for="avChoice">'+T('Poppetje op deze pagina','Avatar on this page')+'</label><select id="avChoice">'+options(choicesWithOwn(),selectedFor(target))+'</select><div class="av-choice-preview"><canvas id="avChoicePreview" width="192" height="192" aria-label="'+T('Gekozen maatje','Selected companion')+'"></canvas></div><button id="avPlace">'+T('Plaats op deze pagina','Place on this page')+'</button><div class="av-gallery">'+choices.filter(q=>!q[0].startsWith('earth-')&&!q[0].startsWith('warrior-')).map(avCard).join('')+'</div><h3>🪽 DLC1111 Earth Angel</h3><div class="av-gallery">'+choices.filter(q=>q[0].startsWith('earth-')).map(avCard).join('')+'</div><h3>⚔ Divine Battle · Guardians</h3><div class="av-gallery">'+choices.filter(q=>q[0].startsWith('warrior-')).map(avCard).join('')+'</div></section>'+
+ '<section class="panel"><h3>'+(luv?'💖 Luvymone':anime?'🌸 Divine Anime World':unicorn?'🦄 '+T('Eenhoorn Studio','Unicorn Creator'):illustrated?'Fantasy Illustration Studio':divine?'Divine Avatar Studio 3D':T('Jouw personage','Your character'))+'</h3><div class="av-preview '+(luv?'av-art-preview anime-preview':anime?'av-art-preview anime-preview':unicorn?'av-uni-preview':illustrated?'av-art-preview':divine?'av-d3-preview':'')+'"><canvas id="avPreview" width="'+((divine||illustrated||unicorn||anime||luv)?420:300)+'" height="'+((divine||illustrated||unicorn||anime||luv)?420:300)+'" aria-label="'+T('Voorbeeld van je avatar','Avatar preview')+'"></canvas>'+rotate+'</div>'+(anime&&draft.anime.mode==='custom'?'<button type="button" id="animeDetail" aria-pressed="'+animeDetail+'">'+(animeDetail?T('Volledig personage','Full character'):T('Gezicht van dichtbij','Close-up face'))+'</button>':'')+'<label for="avName">'+T('Naam','Name')+'</label><input id="avName" maxlength="30" value="'+escape(draft.name)+'">'+(luv?luvFields(draft):anime?animeFields(draft):unicorn?uniFields(draft):illustrated?artFields(draft):divine?divineFields(draft,select):classicFields)+
+ '<div class="av-buttons"><button id="avSave">♡ '+T('Bewaar avatar','Save avatar')+'</button><button id="avNew">＋ '+T('Nieuw','New')+'</button></div><button id="avGarden" type="button">🪷 '+T('Bewaar & plaats in Lior’s Light Garden','Save & place in Lior’s Light Garden')+'</button>'+(unicorn||anime||luv?'<button id="avImagination" type="button">🌈 '+T('Bewaar & plaats in Lior’s Imagination','Save & place in Lior’s Imagination')+'</button>':'')+'<div class="av-buttons"><button id="avRandom">🎲 '+T('Verras me','Surprise me')+'</button><button id="avJumpPreview">↑ '+T('Bekijk avatar','View avatar')+'</button></div><h4>'+T('Mijn avatars','My avatars')+'</h4><div id="avSaved"></div></section>'+
+ '<section class="panel"><h3>'+T('Kies een maatje','Choose a companion')+'</h3><label for="avTarget">'+T('Categorie','Category')+'</label><select id="avTarget">'+options(routes.map(q=>[q[0],T(q[1],q[2])]),target)+'</select><label for="avChoice">'+T('Poppetje op deze pagina','Avatar on this page')+'</label><select id="avChoice">'+options(choicesWithOwn(),selectedFor(target))+'</select><div class="av-choice-preview"><canvas id="avChoicePreview" width="192" height="192" aria-label="'+T('Gekozen maatje','Selected companion')+'"></canvas></div><button id="avPlace">'+T('Plaats op deze pagina','Place on this page')+'</button><div class="av-gallery">'+choices.filter(q=>!q[0].startsWith('earth-')&&!q[0].startsWith('warrior-')&&!q[0].startsWith('luvymone-')).map(avCard).join('')+'</div><h3>🪽 DLC1111 Earth Angel</h3><div class="av-gallery">'+choices.filter(q=>q[0].startsWith('earth-')).map(avCard).join('')+'</div><h3>⚔ Divine Battle · Guardians</h3><div class="av-gallery">'+choices.filter(q=>q[0].startsWith('warrior-')).map(avCard).join('')+'</div></section>'+
  '<section class="panel"><h3>'+T('Beweging in de app','Motion in the app')+'</h3><label class="av-check"><input id="avMotion" type="checkbox" '+(data.motion?'checked':'')+'> '+T('Animaties aan','Animations on')+'</label><label class="av-check"><input id="avRoam" type="checkbox" '+(data.roam?'checked':'')+'> '+T('Kat, hond en vlinder laten rondlopen','Let cat, dog and butterfly roam')+'</label></section><p id="avMessage" role="status" aria-live="polite">'+escape(message)+'</p>';
  $('avBack').onclick=()=>go(returnPage||'home');
  $('avName').oninput=e=>{draft.name=e.target.value.slice(0,30)};
@@ -4081,6 +4304,8 @@ function mount(){
  uniBind(r);
  $('avAnime').onclick=()=>{if(draft.renderStyle!=='anime'){draft=cleanAvatar({renderStyle:'anime',name:T('Mijn anime','My anime')});animeDetail=false;previewYaw=0;message='';mount()}};
  bindAnime(r);
+ $('avLuvymone').onclick=()=>{if(draft.renderStyle!=='luvymone'){draft=luvNew();luvFilter='love';luvClose=false;animeDetail=false;previewYaw=0;message='';mount()}};
+ bindLuv(r);
  $('avArt').onclick=()=>{if(draft.renderStyle!=='art'){draft=cleanAvatar({name:draft.name,renderStyle:'art',artBase:'dlc'});artGroup='signature';previewYaw=0;mount()}};
  for(const b of r.querySelectorAll('[data-art-group]'))b.onclick=()=>{artGroup=b.dataset.artGroup;if(artGroup==='modular'&&!artById[draft.artBase]?.modular)draft=cleanAvatar({...draft,artBase:'mix-angel-man',modWing:'auto',modHair:'auto',artTone:'original',artHair:'original'});mount()};
  for(const b of r.querySelectorAll('[data-art-base]'))b.onclick=()=>{const base=b.dataset.artBase,spec=artById[base];if(!spec)return;draft=cleanAvatar({...draft,artBase:base,artTone:'original',artHair:'original',modWing:'auto',modHair:'auto',artMetal:hueDist(spec.h,48)<18?'original':draft.artMetal});artGroup=spec.group;mount();};
@@ -4106,8 +4331,8 @@ function mount(){
  $('avGarden').onclick=()=>{const a=saveAvatar(draft);if(!a){showMessage(T('Avatar kon niet worden bewaard.','Avatar could not be saved.'));return}draft={...a};if(window.DLCGardenVisitors?.add('own-'+a.id,a)){go('liorgarden')}else{refreshSaved();refreshChoice('own-'+a.id);showMessage(T('Avatar bewaard. De tuin is vol of niet beschikbaar.','Avatar saved. The garden is full or unavailable.'))}};
  if($('avImagination'))$('avImagination').onclick=()=>{const a=saveAvatar(draft);if(!a){showMessage(T('Avatar kon niet worden bewaard.','Avatar could not be saved.'));return}draft={...a};if(window.DLCWingsAddAvatar){go('liorwings');window.DLCWingsAddAvatar(a)}else{refreshSaved();refreshChoice('own-'+a.id);showMessage(T('Avatar bewaard. Open Lior’s Imagination om hem te plaatsen.','Avatar saved. Open Lior’s Imagination to place it.'))}};
  $('avSave').onclick=()=>{const a=saveAvatar(draft);if(!a){showMessage(T('Opslag mislukt of maximaal 60 avatars bereikt.','Save failed or 60-avatar limit reached.'));return}draft={...a};showMessage(T('Avatar bewaard! Kies hieronder een categorie.','Avatar saved! Choose a category below.'));refreshSaved();refreshChoice('own-'+a.id)};
- $('avNew').onclick=()=>{const isArt=draft.renderStyle==='art',isDivine=draft.renderStyle==='divine';animeDetail=false;draft=draft.renderStyle==='anime'?cleanAvatar({renderStyle:'anime',name:T('Mijn anime','My anime'),anime:{mode:draft.anime.mode}}):draft.renderStyle==='unicorn'?cleanAvatar({renderStyle:'unicorn',name:T('Mijn eenhoorn','My unicorn')}):isArt?cleanAvatar({renderStyle:'art',artBase:draft.artBase}):isDivine?applyDivinePreset('earth',cleanAvatar({renderStyle:'divine'})):cleanAvatar({});previewYaw=0;message='';mount()};
- $('avRandom').onclick=()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];if(draft.renderStyle==='anime'){draft=randomAnime(draft);animeDetail=false;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='unicorn'){draft=uniRandom(draft.name);message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='art'){const spec=pick(artCatalog);draft=cleanAvatar(applyArtTheme(pick(Object.keys(artThemes)),{name:draft.name,renderStyle:'art',artBase:spec.id,artMove:pick(artMoveChoices(spec))[0],modWing:spec.modular?pick(modWingList)[0]:'auto',modHair:spec.modular?pick(modHairList)[0]:'auto',modCrown:spec.modular?pick([['none'],...modHeadList])[0]:'none',modBody:spec.modular?pick([['none'],...modBodyList])[0]:'none'}));artGroup=spec.group;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='divine'){let next=applyDivinePreset(pick(Object.keys(d3Presets)),cleanAvatar({name:draft.name,renderStyle:'divine'}));next.primary3d=pick(d3Colors);next.secondary3d=pick(d3Colors);next.trim3d=pick(['#e0b650','#c3e9ee','#e8b6d9','#f9f9ff']);next.gem3d=pick(d3Colors);next.pose3d=pick(['power','float','wave','fly','dance']);next.face3d=pick(['smile','laugh','calm','wink']);draft=cleanAvatar(next);previewYaw=0;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}draft=cleanAvatar({name:draft.name,skin:pick(skin),hair:pick(hair),shirt:pick(shirts),pants:pick(pants),style:pick(styles),move:pick(moves),extra:pick(extras),eyes:pick(eyes),shoes:pick(shoes),top:pick(tops),bottom:pick(bottoms),accessory:pick(accessories),face:pick(faces),symbol:pick(symbols)});message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'})};
+ $('avNew').onclick=()=>{const isArt=draft.renderStyle==='art',isDivine=draft.renderStyle==='divine';animeDetail=false;draft=draft.renderStyle==='luvymone'?(draft.luvymone.mode==='custom'?luvNewCustom({base:draft.luvymone.custom.base}):luvNew(draft.luvymone.species)):draft.renderStyle==='anime'?cleanAvatar({renderStyle:'anime',name:T('Mijn anime','My anime'),anime:{mode:draft.anime.mode}}):draft.renderStyle==='unicorn'?cleanAvatar({renderStyle:'unicorn',name:T('Mijn eenhoorn','My unicorn')}):isArt?cleanAvatar({renderStyle:'art',artBase:draft.artBase}):isDivine?applyDivinePreset('earth',cleanAvatar({renderStyle:'divine'})):cleanAvatar({});previewYaw=0;message='';mount()};
+ $('avRandom').onclick=()=>{const pick=a=>a[Math.floor(Math.random()*a.length)];if(draft.renderStyle==='luvymone'){if(draft.luvymone.mode==='custom'){draft=luvRandomCustom(draft);luvClose=false;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}const q=pick(luvRoster),old=draft;draft=luvNew(q.id,old.name===luvById[old.luvymone.species]?.name?q.name:old.name);draft.id=old.id;luvFilter=q.family;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='anime'){draft=randomAnime(draft);animeDetail=false;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='unicorn'){draft=uniRandom(draft.name);message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='art'){const spec=pick(artCatalog);draft=cleanAvatar(applyArtTheme(pick(Object.keys(artThemes)),{name:draft.name,renderStyle:'art',artBase:spec.id,artMove:pick(artMoveChoices(spec))[0],modWing:spec.modular?pick(modWingList)[0]:'auto',modHair:spec.modular?pick(modHairList)[0]:'auto',modCrown:spec.modular?pick([['none'],...modHeadList])[0]:'none',modBody:spec.modular?pick([['none'],...modBodyList])[0]:'none'}));artGroup=spec.group;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(draft.renderStyle==='divine'){let next=applyDivinePreset(pick(Object.keys(d3Presets)),cleanAvatar({name:draft.name,renderStyle:'divine'}));next.primary3d=pick(d3Colors);next.secondary3d=pick(d3Colors);next.trim3d=pick(['#e0b650','#c3e9ee','#e8b6d9','#f9f9ff']);next.gem3d=pick(d3Colors);next.pose3d=pick(['power','float','wave','fly','dance']);next.face3d=pick(['smile','laugh','calm','wink']);draft=cleanAvatar(next);previewYaw=0;message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});return}draft=cleanAvatar({name:draft.name,skin:pick(skin),hair:pick(hair),shirt:pick(shirts),pants:pick(pants),style:pick(styles),move:pick(moves),extra:pick(extras),eyes:pick(eyes),shoes:pick(shoes),top:pick(tops),bottom:pick(bottoms),accessory:pick(accessories),face:pick(faces),symbol:pick(symbols)});message='';mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'})};
  $('avJumpPreview').onclick=()=>$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'});
  $('avTarget').onchange=e=>{target=e.target.value;refreshChoice(selectedFor(target))};
  $('avChoice').onchange=()=>paintVisible(true);
@@ -4115,9 +4340,9 @@ function mount(){
  r.querySelectorAll('[data-av-choice]').forEach(b=>b.onclick=()=>{ $('avChoice').value=b.dataset.avChoice;paintVisible(true)});
  $('avMotion').onchange=e=>{data.motion=e.target.checked;persist();refreshHeader();refreshRoaming();paintVisible(true);window.DLCWingsRefreshAvatars?.();window.DLCGardenVisitors?.draw()};
  $('avRoam').onchange=e=>{data.roam=e.target.checked;persist();refreshRoaming()};
- refreshSaved();paintVisible(true);paintArtThumbs();paintAnimeThumbs()
+ refreshSaved();paintVisible(true);paintArtThumbs();paintAnimeThumbs();paintLuvThumbs()
 }
-function refreshSaved(){const el=$('avSaved');if(!el)return;el.replaceChildren();if(!data.avatars.length){el.textContent=T('Nog geen avatars bewaard.','No saved avatars yet.');return}for(const a of data.avatars){const row=document.createElement('div');row.className='av-saved';const b=document.createElement('button');b.textContent=(a.renderStyle==='anime'?'🌸 ':a.renderStyle==='unicorn'?'🦄 ':a.renderStyle==='art'?'🪽 ':a.renderStyle==='divine'?'✦ ':'')+a.name;b.onclick=()=>{draft=cleanAvatar(a);animeDetail=false;if(a.renderStyle==='art')artGroup=artById[a.artBase].group;previewYaw=0;mount()};const d=document.createElement('button');d.textContent='×';d.setAttribute('aria-label',T('Avatar verwijderen','Delete avatar')+' '+a.name);d.onclick=()=>{if(confirm(T('Deze avatar verwijderen?','Delete this avatar?'))){removeAvatar(a.id);if(draft.id===a.id){draft=cleanAvatar({});mount()}else{refreshSaved();refreshChoice(selectedFor(target))}refreshHeader()}};row.append(b,d);el.append(row)}}
+function refreshSaved(){const el=$('avSaved');if(!el)return;el.replaceChildren();if(!data.avatars.length){el.textContent=T('Nog geen avatars bewaard.','No saved avatars yet.');return}for(const a of data.avatars){const row=document.createElement('div');row.className='av-saved';const b=document.createElement('button');b.textContent=(a.renderStyle==='luvymone'?'💖 ':a.renderStyle==='anime'?'🌸 ':a.renderStyle==='unicorn'?'🦄 ':a.renderStyle==='art'?'🪽 ':a.renderStyle==='divine'?'✦ ':'')+a.name;b.onclick=()=>{draft=cleanAvatar(a);animeDetail=false;luvClose=false;if(a.renderStyle==='luvymone')luvFilter=luvById[a.luvymone.species].family;if(a.renderStyle==='art')artGroup=artById[a.artBase].group;previewYaw=0;mount()};const d=document.createElement('button');d.textContent='×';d.setAttribute('aria-label',T('Avatar verwijderen','Delete avatar')+' '+a.name);d.onclick=()=>{if(confirm(T('Deze avatar verwijderen?','Delete this avatar?'))){removeAvatar(a.id);if(draft.id===a.id){draft=cleanAvatar({});mount()}else{refreshSaved();refreshChoice(selectedFor(target))}refreshHeader()}};row.append(b,d);el.append(row)}}
 function refreshChoice(id){const el=$('avChoice');if(!el)return;el.innerHTML=options(choicesWithOwn(),id);paintVisible(true)}
 function currentPage(){return typeof page==='string'?page:'home'}
 function openStudio(){const p=currentPage();if(p!=='avatarstudio'){returnPage=p;target=routes.some(q=>q[0]===p)?p:'home'}go('avatarstudio')}
@@ -4141,7 +4366,7 @@ function mountChrome(){
  if(!$('avRoaming')){const r=document.createElement('div');r.id='avRoaming';r.setAttribute('aria-hidden','true');r.innerHTML='<canvas data-av-sprite="pet-cat" class="av-roamer av-cat" width="120" height="120"></canvas><canvas data-av-sprite="pet-dog" class="av-roamer av-dog" width="120" height="120"></canvas><canvas data-av-sprite="pet-butterfly" class="av-roamer av-butterfly" width="96" height="96"></canvas>';document.body.append(r)}
  refreshHeader();refreshRoaming();start()
 }
-window.DLCLiving={frame,paint,choices,cleanAvatar,saveAvatar,removeAvatar,isBuiltIn,isChoice,selectedFor,assign,label,getAvatar,ownAvatars:()=>data.avatars.map(a=>({...a})),motion:()=>data.motion,openStudio,divineMode:()=>Divine3D.mode(),artDesigns:artCatalog.map(a=>({id:a.id,group:a.group,name:T(a.nl,a.en)}))};
+window.DLCLiving={frame,paint,choices,cleanAvatar,saveAvatar,removeAvatar,isBuiltIn,isChoice,selectedFor,assign,label,getAvatar,ownAvatars:()=>data.avatars.map(a=>({...a})),motion:()=>data.motion,openStudio,divineMode:()=>Divine3D.mode(),artDesigns:artCatalog.map(a=>({id:a.id,group:a.group,name:T(a.nl,a.en)})),luvymones:luvRoster.map(q=>({id:'luvymone-'+q.id,name:q.name,family:q.family})),luvymoneFamilies:luvFamilies.map(f=>({id:f[0],name:T(f[1],f[2])})),luvymoneCreator:{bases:luvBases.map((n,i)=>({id:i,name:T(n[0],n[1])})),parts:luvParts.map(p=>({id:p[0],name:T(p[2],p[3]),count:18}))}};
 const oldRender=render;render=function(){const result=oldRender.apply(this,arguments);mountChrome();if(currentPage()==='avatarstudio')mount();return result};
 document.addEventListener('visibilitychange',()=>{refreshRoaming();if(document.hidden)stop();else{start();paintVisible(true)}});
 window.addEventListener('pagehide',stop);window.addEventListener('pageshow',()=>{start();refreshRoaming()});
@@ -4724,7 +4949,7 @@ function bindDrag(canvas){
  const end=e=>{if(!drag||e.pointerId!==drag.id)return;if(drag.moved){undo.push(drag.start);if(undo.length>60)undo.shift();redo=[]}drag=null;commit()};canvas.onpointerup=end;canvas.onpointercancel=end;canvas.onlostpointercapture=end;
 }
 function paintLivingPreviews(force=false){if(!window.DLCLiving)return;for(const el of document.querySelectorAll('#wiRoot [data-living-preview]')){if(!force&&!dexterVisible(el))continue;const id=el.dataset.livingPreview,a=window.DLCLiving.getAvatar(id);window.DLCLiving.paint(el,id,dexterPaused||window.DLCLiving.motion()===false?0:dexterTick,a)}}
-function livingPalette(){if(!window.DLCLiving)return '';const own=window.DLCLiving.ownAvatars();return `<div class="wi-dexter-collection"><h3>✨ Living World</h3><div class="wi-row"><button type="button" id="wiMakeAvatar">${T('Maak jouw avatar','Create your avatar')}</button></div><div class="wi-living-gallery">${livingPoses.map(([id,n,l])=>`<button type="button" data-original="${id}"><canvas width="96" height="96" data-living-preview="${id}"></canvas><span>${T(n,l)}</span></button>`).join('')}${own.map(a=>`<button type="button" data-own-avatar="${a.id}"><canvas width="96" height="96" data-living-preview="own-${a.id}"></canvas><span>${a.name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span></button>`).join('')}</div></div>`}
+function livingPalette(){if(!window.DLCLiving)return '';const own=window.DLCLiving.ownAvatars();return `<div class="wi-dexter-collection"><h3>✨ Living World</h3><div class="wi-row"><button type="button" id="wiMakeAvatar">${T('Maak jouw avatar','Create your avatar')}</button></div><div class="wi-living-gallery">${livingPoses.filter(p=>!p[0].startsWith('luvymone-')).map(([id,n,l])=>`<button type="button" data-original="${id}"><canvas width="96" height="96" data-living-preview="${id}"></canvas><span>${T(n,l)}</span></button>`).join('')}${own.map(a=>`<button type="button" data-own-avatar="${a.id}"><canvas width="96" height="96" data-living-preview="own-${a.id}"></canvas><span>${a.name.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</span></button>`).join('')}</div><details class="wi-dexter-collection"><summary>💖 Luvymone · 30</summary>${window.DLCLiving.luvymoneFamilies.map(f=>`<h4>${f.name}</h4><div class="wi-living-gallery">${window.DLCLiving.luvymones.filter(q=>q.family===f.id).map(q=>`<button type="button" data-original="${q.id}"><canvas width="96" height="96" data-living-preview="${q.id}"></canvas><span>${q.name}</span></button>`).join('')}</div>`).join('')}</details></div>`}
 function mount(){
  v.innerHTML='<section id="wiRoot" translate="no"></section>';const root=$('wiRoot');for(const [name,src] of [['--wi-atlas',art.src],['--wi-atlas-a',artA.src],['--wi-atlas-b',artB.src],['--wi-panel-art',panelArt]])root.style.setProperty(name,'url("'+src+'")');root.innerHTML=`
  <header class="wi-hero"><button class="wi-back" id="wiBack">← ${T('Light Garden','Light Garden')}</button><div class="wi-wing">🪽</div><h2>Lior’s Wings of Imagination</h2><p>${T('Een wereld van jou. Maak haar zoals jij wilt.','A world of your own. Make it your way.')}</p><small>DLC1111 × Lior</small></header>
