@@ -796,7 +796,7 @@ const stemKeys=["vocals", "drums", "bass", "other", "lead", "choir"];function at
 
 <script>
 (()=>{
- const BUILD='luvymone-v1.1';
+ const BUILD='luvymone-v1.2';
  if(!('serviceWorker' in navigator))return;
  let checking=false;
  async function check(){
@@ -2563,15 +2563,53 @@ function luvPartImage(g,k,v,cx,cy,w,h,tint='original',align='center',mirror=fals
  const f=Math.min(w/box[2],h/box[3]),dw=box[2]*f*vx,dh=box[3]*f*vy;
  creatorSprite(g,i,cx-dw/2,cy-(align==='bottom'?dh:align==='top'?0:dh/2),dw,dh,tint,mirror);
 }
+// Independently pin each ear at an actual attachment point on the base head.
+// Each illustrated ear type has a different root: floppy ears hang from the
+// upper inside corner, whereas tall ears and fins attach near their lower tip.
+// Anchors stay fixed while the original/petite/large variations change size.
+const luvEarRoots=[
+ [[.30,.88],[.70,.88]], // bunny
+ [[.28,.79],[.72,.79]], // cat
+ [[.32,.72],[.68,.72]], // bear
+ [[.40,.23],[.60,.23]], // floppy
+ [[.38,.85],[.62,.85]], // elf
+ [[.36,.81],[.64,.81]]  // dragon
+];
+const luvEarHeadPins=[
+ [.26,.19],[.27,.33],[.32,.36],[.34,.23],[.40,.46],[.37,.34]
+];
+function luvEarLayout(c,headW,headH,top){
+ if(c.ears<0)return [];
+ const type=Math.floor(c.ears/3),i=24+type,b=creatorBoxes[i],roots=luvEarRoots[type],pin=luvEarHeadPins[type],[vx,vy]=luvVariantShape('ears',c.ears%3);
+ const w=Math.min(84,headW*[1.23,1.30,1.40,1.37,1.34,1.36][type]),h=Math.min(38,headH*[1.25,.78,.70,.85,.69,.88][type]);
+ const f=Math.min(w/b[2],h/b[3]),dw=b[2]*f*vx,dh=b[3]*f*vy;
+ // Position both roots just inside the head silhouette, so every ear remains
+ // connected across all six body shapes and all three proportion variants.
+ return roots.map((root,side)=>{
+  const ax=50+(side?1:-1)*headW*pin[0],ay=top+headH*pin[1];
+  const x=ax-dw*root[0],y=ay-dh*root[1];
+  return {i,x,y,w:dw,h:dh,left:x+(side?dw/2:0),right:x+(side?dw:dw/2)};
+ });
+}
+function luvDrawFittedEars(g,ears,body){
+ for(const e of ears){
+  g.save();
+  // Draw only the selected half of the source pair. The roots can therefore
+  // be positioned independently instead of forcing the entire pair to fit.
+  g.beginPath();g.rect(e.left,e.y,e.right-e.left,e.h);g.clip();
+  creatorSprite(g,e.i,e.x,e.y,e.w,e.h,body);g.restore();
+ }
+}
 function luvCreatorDraw(g,a,phase,detail=false){
  if(!creatorReady()){g.fillStyle='#885473';g.font='4.4px sans-serif';g.textAlign='center';g.fillText(creatorFailed?T('Illustratie ontbreekt','Artwork missing'):T('Illustratie laden…','Loading artwork…'),50,51);return}
  const c=cleanLuvCustom(a.custom),i=c.base,box=creatorBoxes[i],t=phase*Math.PI*2,s=Math.sin(t),move=a.motion||'sway';
  const dh=[67,67,65,68,57,65][i],dw=dh*box[2]/box[3],top=88-dh,headW=dw*[.95,.99,.88,.95,.66,.77][i],headH=dh*[.46,.35,.60,.44,.55,.54][i],ey=top+headH*.48;
  const accent=c.accentColor,body=c.bodyColor;
  // Fit the tallest head decoration and widest rear part inside the preview.
- const earIndex=Math.floor(c.ears/3),earWidth=Math.min(84,headW*(earIndex===3?1.50:1.55)),earHeight=Math.min(38,headH*(earIndex===0?1.25:.85));
- const headParts=[['ears',c.ears,50,top+headH*(earIndex===3?.46:.20),earWidth,earHeight],['antennae',c.antennae,50,top+headH*.13,Math.min(75,headW*1.08),Math.min(26,top+3)],['horns',c.horns,50,top+headH*.19,Math.min(78,headW*1.37),Math.min(25,top+2)]];
+ const ears=luvEarLayout(c,headW,headH,top);
+ const headParts=[['antennae',c.antennae,50,top+headH*.13,Math.min(75,headW*1.08),Math.min(26,top+3)],['horns',c.horns,50,top+headH*.19,Math.min(78,headW*1.37),Math.min(25,top+2)]];
  let minY=top,minX=50-dw/2,maxX=50+dw/2,maxY=88;
+ for(const ear of ears){minX=Math.min(minX,ear.left);maxX=Math.max(maxX,ear.right);minY=Math.min(minY,ear.y);maxY=Math.max(maxY,ear.y+ear.h)}
  const include=(k,v,x,y,w,h,align)=>{if(v<0)return;const b=creatorBoxes[luvPartByKey[k][1]+Math.floor(v/3)],[vx,vy]=luvVariantShape(k,v%3),f=Math.min(w/b[2],h/b[3]),ww=b[2]*f*vx,hh=b[3]*f*vy;
   minX=Math.min(minX,x-ww/2);maxX=Math.max(maxX,x+ww/2);minY=Math.min(minY,y-(align==='bottom'?hh:hh/2));maxY=Math.max(maxY,y+(align==='bottom'?0:hh/2))};
  for(const part of headParts)include(...part,'bottom');
@@ -2585,7 +2623,8 @@ function luvCreatorDraw(g,a,phase,detail=false){
  // Root positions follow the base body proportions. Rear layers are painted before the body.
  luvPartImage(g,'tail',c.tail,Math.min(82,50+dw*.47),72,Math.min(37,dw*.77),43,accent,'center');
  luvPartImage(g,'wings',c.wings,50,top+dh*.53,Math.min(85,dw*2.35),58,accent);
- for(const part of headParts)luvPartImage(g,...part,part[0]==='ears'?body:accent,'bottom');
+ luvDrawFittedEars(g,ears,body);
+ for(const part of headParts)luvPartImage(g,...part,accent,'bottom');
  creatorSprite(g,i,50-dw/2,top,dw,dh,body);
  // Eyes and nose share one face coordinate system, independent of body type and zoom.
  luvPartImage(g,'eyes',c.eyes,50,ey,headW*.77,headH*.28,c.eyeColor);
