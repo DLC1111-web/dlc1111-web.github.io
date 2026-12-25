@@ -796,7 +796,7 @@ const stemKeys=["vocals", "drums", "bass", "other", "lead", "choir"];function at
 
 <script>
 (()=>{
- const BUILD='anime-atelier-v4.0';
+ const BUILD='anime-atelier-v4.1';
  if(!('serviceWorker' in navigator))return;
  let checking=false;
  async function check(){
@@ -3461,27 +3461,22 @@ function kitBody(a,head){
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h);im.data.set(data);g.putImageData(im,0,0);
  return kitCache(animeBodyCache,key,{...cell,c,neck},18)
 }
-function kitDrawHead(g,head,x,y,gap){
+function kitDrawHead(g,head,x,y,gap,a){
  const scale=gap/head.gap,xx=x-head.neck[0]*scale,yy=y-head.neck[1]*scale;
  g.drawImage(head.c,xx,yy,head.w*scale,head.h*scale);
- return {x:xx,y:yy,s:scale,eyeY:yy+(head.eyes[0][1]+head.eyes[1][1])*.5*scale,eyeX:xx+(head.eyes[0][0]+head.eyes[1][0])*.5*scale,chinY:yy+head.chin[1]*scale,top:yy+head.y0*scale,width:(head.x1-head.x0)*scale};
-}
-function kitAccessory(g,a,pos){
- const code={glasses:6,roundglasses:6,crown:0,flower:2,headphones:4,earrings:3,scarf:10,headband:3}[a.accessory];if(code===undefined)return;const im=modRaster('access',code);if(!im)return;
- if(a.accessory==='scarf')modDrawSized(g,im,pos.eyeX,pos.chinY+4,pos.width*.9,.38);
- else if(a.accessory==='glasses'||a.accessory==='roundglasses'||a.accessory==='headphones')modDrawSized(g,im,pos.eyeX,pos.eyeY,pos.width*(a.accessory==='headphones'?1.1:.76),.50);
- else if(a.accessory==='earrings'){g.fillStyle='#edc67b';for(const side of [-1,1]){g.beginPath();g.ellipse(pos.eyeX+side*pos.width*.30,pos.chinY-1,.37,.75,0,0,Math.PI*2);g.fill()}}
- else modDrawSized(g,im,pos.eyeX,pos.top+pos.width*.12,pos.width*.85,.6)
+ return {x:xx,y:yy,s:scale,gap,neckX:x,neckY:y,headShape:({round:1.05,heart:1.02,angular:1.03,long:.96})[a.shape]||1,eyeY:yy+(head.eyes[0][1]+head.eyes[1][1])*.5*scale,eyeX:xx+(head.eyes[0][0]+head.eyes[1][0])*.5*scale,chinY:yy+head.chin[1]*scale,top:yy+head.y0*scale,width:(head.x1-head.x0)*scale};
 }
 function kitIllustration(g,a,phase,detail){
  const head=kitHead(a);if(!head)return false;if(a.wardrobe==='pieces'&&wardIllustration(g,a,head,phase,detail))return true;const body=kitBody(a,head);if(!body)return false;
  const p=phase*Math.PI*2,bodyScale=76/Math.max(1,body.y1-body.neck[1]),bodyTop=20,center=-body.neck[0]*bodyScale,top=bodyTop-body.neck[1]*bodyScale;
  g.save();
  if(detail){g.translate(0,43);g.scale(4.0,4.0);g.translate(0,-12)}
- else wardWing(g,a,p);
+ else wardWing(g,a,p,bodyTop+14,1);
  g.drawImage(body.c,center,top,body.w*bodyScale,body.h*bodyScale);
- const pos=kitDrawHead(g,head,0,bodyTop+3.3,4.55*a.headSize/100);
- kitAccessory(g,a,pos);wardGear(g,a,pos,55,26);g.restore();return true;
+ const pos=kitDrawHead(g,head,0,bodyTop+3.3,4.55*a.headSize/100,a);
+ const waist=fitCenterBand({...body,bh:body.y1-body.y0+1,bw:body.x1-body.x0+1},.40);
+ const geo={collarX:pos.neckX,collarY:pos.neckY-.4,neckW:pos.gap*1.42,waistX:waist?center+waist.x*bodyScale:0,waistY:top+(body.y0+(body.y1-body.y0)*.40)*bodyScale,waistW:waist?kitClamp(waist.w*bodyScale,10,26):17};
+ wardGear(g,a,pos,geo);g.restore();return true;
 }
 
 // DLC1111 Anime Atelier: independent illustrated wardrobe layers.
@@ -3568,17 +3563,130 @@ function wardTint(kind,a){
 }
 function wardDraw(g,src,x,y,w,h){if(!src||w<=0||h<=0)return;g.drawImage(src.c,src.x0,src.y0,src.bw,src.bh,x,y,w,h)}
 function wardCentered(g,src,cx,y,w,h){wardDraw(g,src,cx-w/2,y,w,h)}
-function wardWing(g,a,p){
+function wardWing(g,a,p,backY=38,scale=1){
  if(!a.wings||a.wings==='none')return;
  const id=a.wings==='night'?'raven':a.wings,im=modTinted('wings',modGet(modWingList,id),kitHas(a,'wingColor')?a.wingColor:'original');if(!im)return;
- g.save();g.translate(a.wingX,38+a.wingY);g.rotate(a.wingTilt*Math.PI/180);g.scale(1+.025*Math.sin(p),1+.018*Math.sin(p));modDrawSized(g,im,0,0,a.wingSize,.49);g.restore()
+ g.save();g.translate(a.wingX,backY+a.wingY);g.rotate(a.wingTilt*Math.PI/180);g.scale(1+.025*Math.sin(p),1+.018*Math.sin(p));modDrawSized(g,im,0,0,a.wingSize*scale,.49);g.restore()
 }
-function wardGear(g,a,pos,waistY,bodyW){
- const hg=modGet(modHeadList,a.headGear),eg=modGet(modEyeList,a.eyeGear),bg=modGet(modBodyList,a.bodyGear);
- if(hg>=0){const im=modTinted('access',hg,kitHas(a,'headGearColor')?a.headGearColor:'original');if(im)modDrawSized(g,im,pos.eyeX,pos.top+pos.width*.12,pos.width*.84,.65)}
- if(eg>=0){const im=modRaster('access',4+eg);if(im)modDrawSized(g,im,pos.eyeX,pos.eyeY,pos.width*(eg===0?1.12:.76),.50)}
- if(bg>=0){const im=modRaster('access',8+bg);if(im){if(bg===0)modDrawSized(g,im,0,pos.chinY+4,bodyW*.40,.12);else if(bg===1)modDrawSized(g,im,0,waistY,bodyW*.62,.5);else modDrawSized(g,im,0,pos.chinY+3,bodyW*.53,.24)}}
+// Read the painted alpha silhouette instead of assuming every garment is the same width.
+const fitProfiles=new WeakMap(),fitShoeCache=new WeakMap();
+function fitBand(src,y,half=0,center=(src.x0+src.x1)/2,rad=3){
+ const start=half>0?Math.ceil(center):src.x0,end=half<0?Math.floor(center):src.x1;
+ const sy=Math.round(kitClamp(y,src.y0,src.y1)),key=[src.x0,src.x1,src.y0,src.y1,sy,half,Math.round(center),rad].join(':');
+ let cache=fitProfiles.get(src.data);if(!cache){cache=new Map();fitProfiles.set(src.data,cache)}
+ if(cache.has(key))return cache.get(key);
+ const rows=[];
+ for(let yy=Math.max(src.y0,sy-rad);yy<=Math.min(src.y1,sy+rad);yy++){
+  let lo=end+1,hi=start-1;
+  for(let x=start;x<=end;x++)if(src.data.data[(yy*src.w+x)*4+3]>95){lo=Math.min(lo,x);hi=x}
+  if(hi-lo>=2)rows.push({x:(lo+hi+1)/2,w:hi-lo+1});
+ }
+ const med=(xs)=>{const a=xs.sort((p,q)=>p-q);return a[Math.floor(a.length/2)]};
+ const out=rows.length?{x:med(rows.map(r=>r.x)),w:med(rows.map(r=>r.w))}:null;
+ cache.set(key,out);return out
 }
+function fitCenterBand(src,frac){return fitBand(src,src.y0+src.bh*frac,0,undefined,Math.max(2,Math.round(src.bh*.018)))}
+function fitShoeParts(src){
+ if(fitShoeCache.has(src.data))return fitShoeCache.get(src.data);
+ // Find the transparent valley between separate painted shoes.
+ let split=Math.round((src.x0+src.x1)/2),best=Infinity;
+ for(let x=Math.round(src.x0+src.bw*.37);x<=Math.round(src.x0+src.bw*.63);x++){
+  let n=0;for(let y=src.y0;y<=src.y1;y++)if(src.data.data[(y*src.w+x)*4+3]>95)n++;
+  const score=n+Math.abs(x-(src.x0+src.x1)/2)*.10;if(score<best){best=score;split=x}
+ }
+ const parts=[-1,1].map(side=>{
+  const lo=side<0?src.x0:split,hi=side<0?split-1:src.x1;
+  let x0=hi+1,x1=lo-1,y0=src.y1+1,y1=src.y0-1;
+  for(let y=src.y0;y<=src.y1;y++)for(let x=lo;x<=hi;x++)if(src.data.data[(y*src.w+x)*4+3]>65){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1)}
+  if(x1<x0||y1<y0)return null;
+  const bw=x1-x0+1,bh=y1-y0+1,part={...src,x0,x1,y0,y1,bw,bh};
+  const opening=fitBand(part,y0+bh*.15,0,undefined,Math.max(2,Math.round(bh*.035)))||{x:x0+bw/2,w:bw*.78};
+  return {x0,y0,bw,bh,openingX:kitClamp((opening.x-x0)/bw,.25,.75),openingWidth:kitClamp(opening.w/bw,.50,1)}
+ });
+ fitShoeCache.set(src.data,parts);return parts
+}
+function fitShoeLayout(body,bottom,shoe,geo,a){
+ const {X,Y,B,xs,footY,ankleY,bottomY,bottomW,bottomH,skirt,short}=geo;
+ const tall=['gold-boots','silver-boots'].includes(a.shoePiece),mid=['hiking','royal-boots'].includes(a.shoePiece),high=a.shoePiece==='high-top';
+ const rawHeight=tall?(footY-Y(B.knee[1]))*(a.shoePiece==='gold-boots'?.82:.61):mid?(footY-ankleY)*1.48:high?(footY-ankleY)*1.30:(footY-ankleY)*1.05;
+ const h=rawHeight,sole=Y(body.y1)+.40,top=sole-h;
+ const parts=fitShoeParts(shoe);
+ const legs=[-1,1].map((side,i)=>{
+  const bodyFoot=fitBand(body,body.y1-(body.y1-B.ankle[1])*.24,side,B.neck[0],3);
+  const bodyAnkle=fitBand(body,B.ankle[1],side,B.neck[0],4);
+  const ankle=bodyAnkle||{x:side<0?B.leftFoot[0]:B.rightFoot[0],w:body.bw*.12};
+  let footW=(bodyFoot?.w||ankle.w*1.35)*xs,px=X(ankle.x),cuffW=ankle.w*xs;
+  if(!skirt&&!short){
+   // Locate the actual trouser leg at the shoe opening. This changes per pair of trousers.
+   const fraction=kitClamp((Math.min(top+h*.15,bottomY+bottomH-1)-bottomY)/bottomH,.49,.965);
+   const band=fitBand(bottom,bottom.y0+bottom.bh*fraction,side,undefined,Math.max(2,Math.round(bottom.bh*.015)));
+   if(band){px=-bottomW/2+(band.x-bottom.x0)/bottom.bw*bottomW;cuffW=band.w/bottom.bw*bottomW}
+  }else if(tall||mid){
+   const by=B.ankle[1]-(ankleY-top-h*.15)/(Y(B.ankle[1]+1)-Y(B.ankle[1]));
+   const b=fitBand(body,by,side,B.neck[0],4);if(b){px=X(b.x);cuffW=b.w*xs}
+  }
+  const part=parts[i];if(!part)return null;
+  const width=Math.max(footW*(tall?1.12:1.04),cuffW*(tall?1.03:.98)/part.openingWidth);
+  return {...part,px,w:kitClamp(width,3.8,8.5),top,h}
+ });
+ // Keep the shoes separate even with a very narrow stance.
+ if(legs.every(Boolean)){
+  const [l,r]=legs,gap=Math.max(1.0,r.px-l.px);
+  const sum=l.w*(1-l.openingX)+r.w*r.openingX,max=gap-.45;
+  if(sum>max){const k=Math.max(.65,max/sum);l.w*=k;r.w*=k}
+ }
+ return legs.filter(Boolean).map(part=>({...part,x:part.px-part.w*part.openingX}))
+}
+function fitDrawShoes(g,shoe,legs){for(const p of legs)g.drawImage(shoe.c,p.x0,p.y0,p.bw,p.bh,p.x,p.top,p.w,p.h)}
+function fitBelt(g,src,geo){
+ if(!src)return;
+ const strap=fitCenterBand(src,.13)||{x:src.x0+src.bw/2,w:src.bw*.76};
+ const w=geo.waistW*src.bw/Math.max(1,strap.w),h=Math.min(geo.waistW*.95,w*src.bh/src.bw);
+ const x=geo.waistX-(strap.x-src.x0)/src.bw*w;
+ wardDraw(g,src,x,geo.waistY-h*.13,w,h)
+}
+function fitHeadGear(g,a,pos,idx){
+ const im=modTinted('access',idx,kitHas(a,'headGearColor')?a.headGearColor:'original');if(!im)return;
+ // Head attachment is anatomical: the eye line and temple width, never the outer edge of a ponytail.
+ const fit=[{w:2.00,seat:.64,anchor:.92},{w:2.06,seat:.53,anchor:.91},{w:2.12,seat:.27,anchor:.92},{w:2.00,seat:.49,anchor:.91}][idx];
+ modDrawSized(g,im,pos.eyeX,pos.eyeY-pos.gap*fit.seat,pos.gap*fit.w*pos.headShape,fit.anchor)
+}
+function fitEyeGear(g,pos,idx){
+ const im=modRaster('access',4+idx);if(!im)return;
+ if(idx===0){
+  // The painted DJ headphones are too narrow across the face. Keep the two cups
+  // on the sides of the head and expand the connecting headband between them.
+  const h=pos.gap*2.35*im.height/im.width,mid=pos.gap*1.76*pos.headShape,cup=pos.gap*.64*pos.headShape;
+  const left=Math.round(im.width*.43),right=Math.round(im.width*.57),x=pos.eyeX-mid/2-cup,y=pos.eyeY+pos.gap*.36-h*.76;
+  g.drawImage(im,0,0,left,im.height,x,y,cup,h);
+  g.drawImage(im,left,0,right-left,im.height,x+cup,y,mid,h);
+  g.drawImage(im,right,0,im.width-right,im.height,x+cup+mid,y,cup,h);return
+ }
+ // Lens centres are calibrated to the source illustrations; each pupil lands in its lens.
+ const spec=[null,[.465,.60],[.49,.50],[.49,.51]][idx];
+ modDrawSized(g,im,pos.eyeX,pos.eyeY,pos.gap/spec[0],spec[1])
+}
+function fitBodyGear(g,pos,geo,idx){
+ const im=modRaster('access',idx+8);if(!im)return;
+ if(idx===0){modDrawSized(g,im,geo.collarX,geo.collarY+.28,geo.neckW*1.24,.03)}
+ else if(idx===1)modDrawSized(g,im,geo.waistX,geo.waistY,geo.waistW*1.19,.13);
+ else modDrawSized(g,im,geo.collarX,geo.collarY,geo.neckW*1.64,.20)
+}
+function wardGear(g,a,pos,geo){
+ // The dedicated accessory selectors take precedence over a duplicate legacy category.
+ const old=a.accessory;
+ let hg=modGet(modHeadList,a.headGear),eg=modGet(modEyeList,a.eyeGear),bg=modGet(modBodyList,a.bodyGear);
+ if(hg<0&&({crown:0,flower:2,headband:3})[old]!==undefined)hg=({crown:0,flower:2,headband:3})[old];
+ if(eg<0&&({headphones:0,glasses:2,roundglasses:2})[old]!==undefined)eg=({headphones:0,glasses:2,roundglasses:2})[old];
+ if(bg<0&&old==='scarf')bg=2;
+ if(bg>=0)fitBodyGear(g,pos,geo,bg);
+ if(hg>=0)fitHeadGear(g,a,pos,hg);
+ if(eg>=0)fitEyeGear(g,pos,eg);
+ if(old==='earrings'){
+  g.fillStyle='#edc67b';for(const side of [-1,1]){g.beginPath();g.ellipse(pos.eyeX+side*pos.gap*1.03*pos.headShape,pos.eyeY+pos.gap*.52,pos.gap*.075,pos.gap*.15,0,0,Math.PI*2);g.fill()}
+ }
+}
+
 function wardIllustration(g,a,head,phase,detail){
  const body=wardBase(a,head);if(!body)return false;
  const topPiece=wardTint('topPiece',a),bottomPiece=wardTint('bottomPiece',a),shoe=wardTint('shoePiece',a),outer=wardTint('outerPiece',a),belt=wardTint('beltPiece',a);
@@ -3591,28 +3699,35 @@ function wardIllustration(g,a,head,phase,detail){
  const bottomId=a.bottomPiece,short=bottomId==='shorts',knee=bottomId==='pleated-skirt',mid=bottomId==='layer-skirt',skirt=bottomId.endsWith('skirt');
  const shortTop=a.topPiece==='tee',topY=shoulderY-2.0,topW=shortTop?armsW*.94:armsW*1.07,topBottom=shortTop?waistY+2.7:Math.max(waistY+3.4,wristY+1.0),topH=(topBottom-topY)*torso;
  const bottomY=waistY-1.6,legBottom=(short||knee)?Y(B.knee[1])+1.1:mid?ankleY-(ankleY-Y(B.knee[1]))*.40:ankleY+2.1;
- const bottomW=hipW*(skirt?(knee?1.44:1.75):1.24);
+ const bottomW=hipW*(skirt?(knee?1.44:1.75):1.24),bottomH=Math.max(4,legBottom-bottomY);
+ const bottomBand=fitCenterBand(bottomPiece,.08),waistW=bottomBand?bottomBand.w/bottomPiece.bw*bottomW:hipW*.88;
+ const waistX=bottomBand?-bottomW/2+(bottomBand.x-bottomPiece.x0)/bottomPiece.bw*bottomW:0;
+ const shoes=fitShoeLayout(body,bottomPiece,shoe,{X,Y,B,xs,footY,ankleY,bottomY,bottomW,bottomH,skirt,short},a);
+ const bootTop=shoes[0]?.top??footY-5;
+ const geo={waistX,waistY:bottomY+bottomH*.08,waistW:Math.max(8,waistW),collarX:0,collarY:topY+3,neckW:4.6*a.headSize/100*1.42};
  g.save();
- if(detail){g.translate(0,34);g.scale(3.65,3.65);g.translate(0,-12)}else wardWing(g,a,p);
- if(!detail)g.scale(a.previewZoom/100,a.previewZoom/100);
+ if(detail){g.translate(0,34);g.scale(3.65,3.65);g.translate(0,-12)}
+ else {g.scale(a.previewZoom/100,a.previewZoom/100);wardWing(g,a,p,shoulderY+12,a.bodyWidth/100)}
  // Only expose uncovered painted skin. Covered forearms/legs must never poke through a different garment.
  const drawBase=()=>g.drawImage(body.c,center,top,body.w*xs,body.h*hs);
  if(shortTop){g.save();g.beginPath();g.rect(-armsW*.65,shoulderY-1,armsW*1.3,wristY-shoulderY+12);g.clip();drawBase();g.restore()}
  if(short||skirt){
-  g.save();g.beginPath();g.rect(-feetW*.68,Math.min(legBottom-1,Y(B.knee[1])-1),feetW*1.36,footY-legBottom+25);g.clip();drawBase();g.restore()
+  g.save();g.beginPath();const exposedStart=Math.min(legBottom-1,Y(B.knee[1])-1);g.rect(-feetW*.80,exposedStart,feetW*1.6,Math.max(0,Math.min(footY,bootTop+2.2)-exposedStart));g.clip();drawBase();g.restore()
  }
  // Lower garment first; waistband is tucked below the upper garment.
- wardCentered(g,bottomPiece,0,bottomY,bottomW,Math.max(4,legBottom-bottomY));
- const tall=['gold-boots','silver-boots'].includes(a.shoePiece),midBoot=['hiking','royal-boots'].includes(a.shoePiece),shoeH=tall?(footY-Y(B.knee[1]))*(a.shoePiece==='gold-boots'?.82:.61):midBoot?(footY-ankleY)*1.75:(footY-ankleY)*1.40;
- wardCentered(g,shoe,0,footY-shoeH,feetW*1.05,shoeH+1);
+ // Low shoes overlap the trouser hem; tall boots cover the lower legs without trouser cuffs poking through.
+ if(!skirt&&!short&&['gold-boots','silver-boots'].includes(a.shoePiece)){g.save();g.beginPath();g.rect(-bottomW,bottomY-1,bottomW*2,Math.max(0,bootTop+2-bottomY));g.clip();wardCentered(g,bottomPiece,0,bottomY,bottomW,bottomH);g.restore()}
+ else wardCentered(g,bottomPiece,0,bottomY,bottomW,bottomH);
+ fitDrawShoes(g,shoe,shoes);
  // A cape sits behind the shirt; shoulder mantles added after.
- if(outer&&a.outerPiece==='star-cape')wardCentered(g,outer,0,shoulderY-2,armsW*1.35,waistY-shoulderY+20);
+ if(outer&&a.outerPiece==='star-cape')wardCentered(g,outer,0,topY+.9,Math.max(torsoW*1.85,topW*1.12),waistY-shoulderY+20);
  wardCentered(g,topPiece,0,topY,topW,topH);
  // Match the neck position to the actual high collar/crewneck and hide the bottom edge.
  const collarDepth=a.topPiece==='tee'?2.9:a.topPiece==='hoodie'?3.1:a.topPiece==='sweater'?2.4:3.5;
- const pos=kitDrawHead(g,head,0,topY+collarDepth,4.6*a.headSize/100);
- if(outer&&a.outerPiece!=='star-cape')wardCentered(g,outer,0,shoulderY-2.8,armsW*1.08,waistY-shoulderY+1.3);
- if(belt)wardCentered(g,belt,0,waistY-1.5,hipW*1.05,Math.max(2.7,hipW*belt.bh/belt.bw*1.05));
+ const pos=kitDrawHead(g,head,0,topY+collarDepth,4.6*a.headSize/100,a);
+ geo.collarX=pos.neckX;geo.collarY=pos.neckY-.2;
+ if(outer&&a.outerPiece!=='star-cape')wardCentered(g,outer,0,topY+1.1,Math.max(torsoW*1.45,topW*.89),waistY-shoulderY+1.3);
+ if(belt&&a.bodyGear!=='belt')fitBelt(g,belt,geo);
  // Bring long hair forward over cape edges, while preserving the skin layer.
  if(head.hairLayer)g.drawImage(head.hairLayer,pos.x,pos.y,head.w*pos.s,head.h*pos.s);
  if(!shortTop){
@@ -3623,7 +3738,7 @@ function wardIllustration(g,a,head,phase,detail){
    g.drawImage(body.c,w[0]-sw*.5,w[1]-body.h*.009,sw,sh,cuffX-destW*.5,cuffY-.6,destW,destH)
   }
  }
- kitAccessory(g,a,pos);wardGear(g,a,pos,waistY,torsoW);g.restore();return true;
+ wardGear(g,a,pos,geo);g.restore();return true;
 }
 
 animeColors.push(...wardExtraColors);
@@ -3697,7 +3812,7 @@ function animeFields(d){
  const rng=(k,nl,en)=>'<label for="anime-'+k+'">'+T(nl,en)+' <output id="anime-range-'+k+'">'+a[k]+'</output></label><input class="anime-slider" type="range" min="'+wardRanges[k][0]+'" max="'+wardRanges[k][1]+'" step="1" value="'+a[k]+'" id="anime-'+k+'" data-anime-range="'+k+'">';
  const part=(k,nl,en,c)=>sel(k,nl,en,wardChoices[k])+kitCards(k,wardChoices[k])+color(c);
  const clothes=a.wardrobe==='sets'?sel('outfit','Complete outfit','Complete outfit',outfitChoices)+kitCards('outfit',outfitChoices)+color('topColor')+color('trimColor')+color('bottomColor')+color('shoeColor'):section('👕 '+T('Tops & jasjes (12)','Tops & jackets (12)'),part('topPiece','Bovenkleding','Top','topColor')+color('trimColor'),true)+section('👖 '+T('Broeken & rokken (12)','Trousers & skirts (12)'),part('bottomPiece','Onderkleding','Bottom','bottomColor'))+section('👟 '+T('Schoenen (6)','Shoes (6)'),part('shoePiece','Schoenen','Shoes','shoeColor'))+section('🧥 '+T('Mantels & capes','Capes & mantles'),part('outerPiece','Mantel','Cape','outerColor'))+section('✨ '+T('Riemen & sjerpen','Belts & sashes'),part('beltPiece','Riem','Belt','beltColor'));
- const custom='<p class="anime-note">Anime Atelier 4.0 · '+T('Bouw je eigen personage met losse kledingstukken.','Build your own character with separate clothing pieces.')+'</p><p id="animeWardStatus" role="status" class="anime-note">'+(wardStatus==='ready'?T('Kledingatelier geladen','Wardrobe loaded'):wardStatus==='error'?T('Upload anime-wardrobe-v4.webp','Upload anime-wardrobe-v4.webp'):T('Kledingatelier laden…','Loading wardrobe…'))+'</p><button id="animeOriginalColors" type="button">🎨 '+T('Originele kleuren herstellen','Restore original colors')+'</button>'+section('😊 '+T('Gezicht & ogen','Face & eyes'),sel('shape','Gezichtsvorm','Face shape')+color('skin')+sel('eye','Oogvorm / expressie','Eye shape / expression')+color('eyeColor')+sel('brow','Wenkbrauwen','Eyebrows')+sel('nose','Neus','Nose')+sel('mouth','Mond','Mouth'),true)+section('💇 '+T('Haar','Hair'),sel('hair','Kapsel','Hairstyle',hairChoices)+kitCards('hair',hairChoices)+color('hairColor'),true)+section('🧍 '+T('Lichaam & proporties','Body & proportions'),sel('body','Lichaam','Body',[['boy','Jongen / man','Boy / man'],['girl','Meisje / vrouw','Girl / woman']])+sel('bodyType','Lichaamstype','Body type',wardChoices.bodyType)+rng('headSize','Hoofdgrootte','Head size')+rng('bodyWidth','Lichaamsbreedte','Body width')+rng('torsoLength','Torso / kledinglengte','Torso / garment length')+rng('previewZoom','Zoom','Zoom'))+section('👘 '+T('Garderobe','Wardrobe'),sel('wardrobe','Kledingmodus','Wardrobe mode',[['pieces','Losse kledingstukken','Separate pieces'],['sets','Complete outfits','Complete outfits']])+clothes,true)+section('🪽 '+T('Vleugels','Wings'),sel('wings','Vleugeltype','Wing type',wardChoices.wingSet)+color('wingColor')+rng('wingY','Omhoog / omlaag','Up / down')+rng('wingX','Links / rechts','Left / right')+rng('wingSize','Grootte','Size')+rng('wingTilt','Kanteling','Tilt'),true)+section('👑 '+T('Accessoires','Accessories'),sel('headGear','Hoofdaccessoire','Head accessory',wardChoices.headGear)+color('headGearColor')+sel('eyeGear','Bril / koptelefoon','Glasses / headphones',wardChoices.eyeGear)+sel('bodyGear','Lichaamsaccessoire','Body accessory',wardChoices.bodyGear)+sel('accessory','Extra accessoire','Extra accessory'));
+ const custom='<p class="anime-note">Anime Atelier 4.1 · '+T('Bouw je eigen personage met losse kledingstukken.','Build your own character with separate clothing pieces.')+'</p><p id="animeWardStatus" role="status" class="anime-note">'+(wardStatus==='ready'?T('Kledingatelier geladen','Wardrobe loaded'):wardStatus==='error'?T('Upload anime-wardrobe-v4.webp','Upload anime-wardrobe-v4.webp'):T('Kledingatelier laden…','Loading wardrobe…'))+'</p><button id="animeOriginalColors" type="button">🎨 '+T('Originele kleuren herstellen','Restore original colors')+'</button>'+section('😊 '+T('Gezicht & ogen','Face & eyes'),sel('shape','Gezichtsvorm','Face shape')+color('skin')+sel('eye','Oogvorm / expressie','Eye shape / expression')+color('eyeColor')+sel('brow','Wenkbrauwen','Eyebrows')+sel('nose','Neus','Nose')+sel('mouth','Mond','Mouth'),true)+section('💇 '+T('Haar','Hair'),sel('hair','Kapsel','Hairstyle',hairChoices)+kitCards('hair',hairChoices)+color('hairColor'),true)+section('🧍 '+T('Lichaam & proporties','Body & proportions'),sel('body','Lichaam','Body',[['boy','Jongen / man','Boy / man'],['girl','Meisje / vrouw','Girl / woman']])+sel('bodyType','Lichaamstype','Body type',wardChoices.bodyType)+rng('headSize','Hoofdgrootte','Head size')+rng('bodyWidth','Lichaamsbreedte','Body width')+rng('torsoLength','Torso / kledinglengte','Torso / garment length')+rng('previewZoom','Zoom','Zoom'))+section('👘 '+T('Garderobe','Wardrobe'),sel('wardrobe','Kledingmodus','Wardrobe mode',[['pieces','Losse kledingstukken','Separate pieces'],['sets','Complete outfits','Complete outfits']])+clothes,true)+section('🪽 '+T('Vleugels','Wings'),sel('wings','Vleugeltype','Wing type',wardChoices.wingSet)+color('wingColor')+rng('wingY','Omhoog / omlaag','Up / down')+rng('wingX','Links / rechts','Left / right')+rng('wingSize','Grootte','Size')+rng('wingTilt','Kanteling','Tilt'),true)+section('👑 '+T('Accessoires','Accessories'),sel('headGear','Hoofdaccessoire','Head accessory',wardChoices.headGear)+color('headGearColor')+sel('eyeGear','Bril / koptelefoon','Glasses / headphones',wardChoices.eyeGear)+sel('bodyGear','Lichaamsaccessoire','Body accessory',wardChoices.bodyGear)+sel('accessory','Extra accessoire','Extra accessory'));
 
  return tabs+(a.mode==='preset'?'<p class="anime-note">'+T('Kies een originele illustratie. De beweging en aura zijn instelbaar. Voor losse ogen, neuzen, monden en kapsels kies je Mix & Match.','Choose an original illustration. Customize motion and aura. For individual eyes, noses, mouths and hairstyles, choose Mix & Match.')+'</p>'+presets+'<button id="animeFromPreset" type="button">✨ '+T('Maak een eigen avatar in deze kleuren','Create your own avatar in these colors')+'</button>':custom)+section('🌟 '+T('Beweging & energie','Motion & energy'),sel('motion','Beweging','Movement')+sel('aura','Aura','Aura')+color('auraColor'),true);
 }
@@ -3708,7 +3823,7 @@ function bindAnime(r){
  for(const b of r.querySelectorAll('[data-anime-base]'))b.onclick=()=>{draft=cleanAvatar({...draft,anime:{...draft.anime,base:b.dataset.animeBase,mode:'preset'}});if(!draft.name||draft.name===T('Mijn anime','My anime')||animeRoster.some(q=>q[0]===draft.name))draft.name=b.dataset.animeBase;mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'})};
  const seed=$('animeFromPreset');if(seed)seed.onclick=()=>{draft=cleanAvatar({...animeSeed(draft.name,draft.anime.base),id:draft.id});animeDetail=false;mount();$('avPreview')?.scrollIntoView({behavior:'smooth',block:'center'})};
  const original=$('animeOriginalColors');if(original)original.onclick=()=>{draft=cleanAvatar({...draft,anime:{...draft.anime,kitColors:[]}});mount()};
- const change=(k,v)=>{const colored=animeColors.some(q=>q[0]===k)&&k!=='auraColor';draft=cleanAvatar({...draft,anime:{...draft.anime,[k]:v,kitColors:colored?[...(draft.anime.kitColors||[]),k]:draft.anime.kitColors}});const input=$('anime-'+k);if(input)input.value=draft.anime[k];for(const b of r.querySelectorAll('[data-anime-pick="'+k+'"]'))b.setAttribute('aria-pressed',String(b.dataset.animeValue===draft.anime[k]));for(const b of r.querySelectorAll('[data-kit-pick="'+k+'"]'))b.setAttribute('aria-pressed',String(b.dataset.kitValue===draft.anime[k]));if(k==='wardrobe'){mount();return}if(k==='body'){for(const c of r.querySelectorAll('[data-kit-thumb="outfit"]'))c.dataset.kitBody=draft.anime.body;paintAnimeThumbs()}paintVisible(true)};
+ const change=(k,v)=>{const conflicts={headGear:['crown','flower','headband'],eyeGear:['headphones','glasses','roundglasses'],bodyGear:['scarf']};let patch={};if(k==='accessory'&&v!=='none'){for(const [field,items] of Object.entries(conflicts))if(items.includes(v))patch[field]='none'}else if(conflicts[k]?.includes(draft.anime.accessory)&&v!=='none')patch.accessory='none';if(k==='beltPiece'&&v!=='none'&&draft.anime.bodyGear==='belt')patch.bodyGear='none';if(k==='bodyGear'&&v==='belt')patch.beltPiece='none';const colored=animeColors.some(q=>q[0]===k)&&k!=='auraColor';draft=cleanAvatar({...draft,anime:{...draft.anime,...patch,[k]:v,kitColors:colored?[...(draft.anime.kitColors||[]),k]:draft.anime.kitColors}});const input=$('anime-'+k);if(input)input.value=draft.anime[k];for(const field of Object.keys(patch)){const el=$('anime-'+field);if(el)el.value=draft.anime[field];for(const b of r.querySelectorAll('[data-kit-pick=+field+]'))b.setAttribute('aria-pressed',String(b.dataset.kitValue===draft.anime[field]))}for(const b of r.querySelectorAll('[data-anime-pick="'+k+'"]'))b.setAttribute('aria-pressed',String(b.dataset.animeValue===draft.anime[k]));for(const b of r.querySelectorAll('[data-kit-pick="'+k+'"]'))b.setAttribute('aria-pressed',String(b.dataset.kitValue===draft.anime[k]));if(k==='wardrobe'){mount();return}if(k==='body'){for(const c of r.querySelectorAll('[data-kit-thumb="outfit"]'))c.dataset.kitBody=draft.anime.body;paintAnimeThumbs()}paintVisible(true)};
  for(const b of r.querySelectorAll('[data-kit-pick]'))b.onclick=()=>{change(b.dataset.kitPick,b.dataset.kitValue);for(const x of r.querySelectorAll('[data-kit-pick="'+b.dataset.kitPick+'"]'))x.setAttribute('aria-pressed',String(x.dataset.kitValue===b.dataset.kitValue));};
  for(const el of r.querySelectorAll('[data-anime-range]'))el.oninput=e=>{const k=el.dataset.animeRange;change(k,e.target.value);const out=$('anime-range-'+k);if(out)out.textContent=draft.anime[k]};
  for(const el of r.querySelectorAll('[data-anime-field]'))el.onchange=e=>change(el.dataset.animeField,e.target.value);
